@@ -3,8 +3,10 @@ const Notificacoes = require('../models/Notificacoes');
 const Utilizadores = require('../models/Utilizadores');
 const Perfis = require('../models/Perfis');
 const Medicos = require('../models/Medicos');
-const DiasBloqueados = require('../models/diasBloqueados');
-const HorariosPontuais = require('../models/horariosPontuais');
+const DiasBloqueados = require("../models/DiasBloqueados");
+const HorariosPontuais = require("../models/HorariosPontuais");
+const TipoConsultas = require("../models/TipoConsultas");
+const TipoMarcacao = require("../models/TipoMarcacao");
 const { Op } = require("sequelize");
 
 
@@ -155,46 +157,31 @@ exports.editarConsulta = async (req, res) => {
 // CANCELAR CONSULTA (SEM DELETE)
 // =======================================================
 exports.cancelarConsulta = async (req, res) => {
-    try {
-        const { id_consultas } = req.params;
+  try {
+    const { id_consultas } = req.params;
 
-        const consulta = await Consultas.findByPk(id_consultas);
-
-        if (!consulta)
-            return res.status(404).json({ message: "Consulta não encontrada." });
-
-        const pacienteID = consulta.id_perfis;
-
-        const paciente = await Utilizadores.findOne({
-            where: { id_perfis: pacienteID }
-        });
-
-        await consulta.update({ estado: "cancelada" });
-
-        await Notificacoes.create({
-            descricao: "A sua consulta foi cancelada.",
-            designacao: "Cancelamento de Consulta",
-            id_perfis: pacienteID,
-            id_utilizadores: paciente?.id_utilizadores || null,
-            id_tipo_notificacoes: 1
-        });
-
-        await Notificacoes.create({
-            descricao: `A consulta do paciente ID ${pacienteID} foi cancelada.`,
-            designacao: "Cancelamento de Consulta (Gestor)",
-            id_perfis: null,
-            id_utilizadores: req.user.id_utilizadores,
-            id_tipo_notificacoes: 1
-        });
-
-        res.json({ message: "Consulta cancelada com sucesso." });
-
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Erro ao cancelar consulta." });
+    const consulta = await Consultas.findByPk(id_consultas);
+    if (!consulta) {
+      return res.status(404).json({ message: "Consulta não encontrada." });
     }
-};
 
+    await consulta.update({ estado: "cancelada" });
+
+    await Notificacoes.create({
+      descricao: "A sua consulta foi cancelada.",
+      designacao: "Cancelamento de Consulta",
+      id_perfis: consulta.id_perfis,
+      id_utilizadores: null,
+      id_tipo_notificacoes: 1
+    });
+
+    res.json({ message: "Consulta cancelada com sucesso." });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao cancelar consulta." });
+  }
+};
 
 // =======================================================
 // LISTAGENS
@@ -284,4 +271,69 @@ exports.listarConsultasPorIntervalo = async (req, res) => {
         console.error(error);
         res.status(500).json({ message: "Erro ao listar consultas." });
     }
+};
+
+exports.verConsultaDetalhes = async (req, res) => {
+  try {
+    const { id_consultas } = req.params;
+
+    const consulta = await Consultas.findByPk(id_consultas, {
+      include: [
+        {
+          model: Perfis,
+          attributes: ["id_perfis", "nome"]
+        },
+        {
+          model: Medicos,
+          attributes: ["id_medicos", "nome_med"]
+        },
+        {
+          model: TipoConsultas,
+          attributes: ["designacao"]
+        },
+        {
+          model: TipoMarcacao,
+          attributes: ["designacao"]
+        }
+      ]
+    });
+
+    if (!consulta) {
+      return res.status(404).json({
+        message: "Consulta não encontrada."
+      });
+    }
+
+    return res.json({
+      id_consultas: consulta.id_consultas,
+      data: consulta.data_consulta,
+      horario_inicio: consulta.horario_inicio,
+      horario_fim: consulta.horario_fim,
+      estado: consulta.estado,
+      observacoes: consulta.observacoes,
+
+      paciente: consulta.Perfi
+        ? {
+            id_perfis: consulta.Perfi.id_perfis,
+            nome: consulta.Perfi.nome
+          }
+        : null,
+
+      medico: consulta.Medico
+        ? {
+            id_medicos: consulta.Medico.id_medicos,
+            nome: consulta.Medico.nome_med
+          }
+        : null,
+
+      tipo_consulta: consulta.TipoConsulta?.designacao || null,
+      tipo_marcacao: consulta.TipoMarcacao?.designacao || null
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      message: "Erro ao obter detalhes da consulta."
+    });
+  }
 };

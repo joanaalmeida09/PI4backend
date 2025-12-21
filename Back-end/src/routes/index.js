@@ -1,4 +1,5 @@
 const express = require("express");
+const { route } = require("./medicosRoutes");
 const router = express.Router();
 
 router.use("/auth", require("./authRoutes"));
@@ -18,7 +19,9 @@ router.use("/historico-medico", require("./historicosMedicosRoutes"));
 router.use("/habitos", require("./habitosEstiloVidaRoutes"));
 router.use('/dependentes', require('./dependentesRoutes'));
 router.use('/medicos', require('./medicosRoutes'));
-
+router.use("/agenda", require("./agendaRoutes"));
+router.use("/horarios-pontuais", require("./horariosPontuaisRoutes"));
+router.use("/tipo-marcacao", require("./tipoMarcacaoRoutes"));
 
 router.get("/", (req, res) => {
     res.json({ message: "API da Clínica pronta" });

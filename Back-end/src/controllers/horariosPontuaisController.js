@@ -1,6 +1,10 @@
-const HorariosPontuais = require("../models/horariosPontuais");
+const HorariosPontuais = require("../models/HorariosPontuais");
 
-exports.abrirHorarioPontual = async (req, res) => {
+/**
+ * CRIAR HORÁRIO PONTUAL
+ * POST /horarios-pontuais
+ */
+exports.criarHorarioPontual = async (req, res) => {
   try {
     const {
       id_medicos,
@@ -25,10 +29,16 @@ exports.abrirHorarioPontual = async (req, res) => {
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Erro ao criar horário pontual." });
+    res.status(500).json({
+      message: "Erro ao criar horário pontual."
+    });
   }
 };
 
+/**
+ * LISTAR HORÁRIOS PONTUAIS POR MÉDICO
+ * GET /horarios-pontuais/medico/:id_medicos
+ */
 exports.listarHorariosPontuais = async (req, res) => {
   try {
     const { id_medicos } = req.params;
@@ -42,10 +52,16 @@ exports.listarHorariosPontuais = async (req, res) => {
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Erro ao listar horários pontuais." });
+    res.status(500).json({
+      message: "Erro ao listar horários pontuais."
+    });
   }
 };
 
+/**
+ * REMOVER HORÁRIO PONTUAL
+ * DELETE /horarios-pontuais/:id_horarios_pontuais
+ */
 exports.removerHorarioPontual = async (req, res) => {
   try {
     const { id_horarios_pontuais } = req.params;
@@ -53,15 +69,21 @@ exports.removerHorarioPontual = async (req, res) => {
     const horario = await HorariosPontuais.findByPk(id_horarios_pontuais);
 
     if (!horario) {
-      return res.status(404).json({ message: "Horário não encontrado." });
+      return res.status(404).json({
+        message: "Horário pontual não encontrado."
+      });
     }
 
     await horario.destroy();
 
-    res.json({ message: "Horário pontual removido." });
+    res.json({
+      message: "Horário pontual removido com sucesso."
+    });
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Erro ao remover horário pontual." });
+    res.status(500).json({
+      message: "Erro ao remover horário pontual."
+    });
   }
 };

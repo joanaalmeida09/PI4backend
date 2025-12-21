@@ -8,6 +8,11 @@ const Medicos = sequelize.define('Medicos', {
         autoIncrement: true
     },
 
+    id_utilizadores: {
+        type: DataTypes.INTEGER,
+        allowNull: false
+    },
+
     nome_med: {
         type: DataTypes.STRING(50),
         allowNull: false
@@ -20,14 +25,13 @@ const Medicos = sequelize.define('Medicos', {
 
     id_especialidades: {
         type: DataTypes.INTEGER,
-        allowNull: true
+        allowNull: false
     },
 
     alcunha: {
         type: DataTypes.STRING(2),
         allowNull: true
     },
-
     id_tipo_utilizadores: {
         type: DataTypes.INTEGER,
         allowNull: true

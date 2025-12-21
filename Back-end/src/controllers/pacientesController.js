@@ -1,9 +1,11 @@
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
+const { Op } = require('sequelize');
 
 const Utilizadores = require("../models/Utilizadores");
 const Perfis = require("../models/Perfis");
 const { sendMail } = require("./controllerEmail");
+const Consentimentos = require("../models/Consentimentos");
 
 // HTML do email
 const emailHTML = ({ email, password }) => `
@@ -36,6 +38,7 @@ exports.criarPaciente = async (req, res) => {
     const {
       email,
       nome,
+      n_utente,
       data_nasc,
       contacto_tel,
       profissao,
@@ -75,6 +78,7 @@ exports.criarPaciente = async (req, res) => {
     const perfil = await Perfis.create({
       id_utilizadores: utilizador.id_utilizadores,
       nome,
+      n_utente,
       data_nasc,
       contacto_tel,
       profissao,
@@ -90,6 +94,13 @@ exports.criarPaciente = async (req, res) => {
     await utilizador.update({
       id_perfis: perfil.id_perfis
     });
+
+    // criar consentimento automaticamente
+    await Consentimentos.create({
+      id_perfis: perfil.id_perfis,
+      estado: "em_falta"
+    });
+
 
     // email bonito
     await sendMail({
@@ -137,6 +148,89 @@ exports.atualizarNotas = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Erro ao atualizar notas.' });
+  }
+};
+
+/**
+ * EDITAR PERFIL COMPLETO DO PACIENTE
+ * PUT /pacientes/:id_perfis
+ */
+exports.editarPerfilCompleto = async (req, res) => {
+  try {
+    const { id_perfis } = req.params;
+
+    const perfil = await Perfis.findByPk(id_perfis);
+    if (!perfil) {
+      return res.status(404).json({ message: "Perfil não encontrado." });
+    }
+
+    /**
+     * Recebe TODOS os campos possíveis,
+     * mas só atualiza os que vierem no body
+     */
+    await perfil.update({
+      nome: req.body.nome ?? perfil.nome,
+      data_nasc: req.body.data_nasc ?? perfil.data_nasc,
+      contacto_tel: req.body.contacto_tel ?? perfil.contacto_tel,
+      profissao: req.body.profissao ?? perfil.profissao,
+      morada: req.body.morada ?? perfil.morada,
+      cod_postal: req.body.cod_postal ?? perfil.cod_postal,
+      nif: req.body.nif ?? perfil.nif,
+      id_generos: req.body.id_generos ?? perfil.id_generos,
+      id_estados_civis: req.body.id_estados_civis ?? perfil.id_estados_civis,
+      id_subsistemas_saude: req.body.id_subsistemas_saude ?? perfil.id_subsistemas_saude,
+
+      // campos das outras páginas
+      historico_dentario: req.body.historico_dentario ?? perfil.historico_dentario,
+      historico_medico: req.body.historico_medico ?? perfil.historico_medico,
+      habitos_vida: req.body.habitos_vida ?? perfil.habitos_vida,
+      plano_tratamento: req.body.plano_tratamento ?? perfil.plano_tratamento,
+      notas: req.body.notas ?? perfil.notas,
+    });
+
+    return res.json({
+      message: "Perfil atualizado com sucesso.",
+      perfil
+    });
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Erro ao atualizar perfil."
+    });
+  }
+};
+
+exports.pesquisarPacientes = async (req, res) => {
+  try {
+    const { query } = req.query;
+
+    const wherePerfil = {
+      ativo: true
+    };
+
+    if (query) {
+      wherePerfil.nome = {
+        [Op.iLike]: `%${query}%`
+      };
+    }
+
+    const pacientes = await Perfis.findAll({
+      attributes: ['id_perfis', 'nome'], 
+      where: wherePerfil,
+      include: [{
+        model: Utilizadores,
+        attributes: ['email'] // opcional
+      }],
+      limit: 10,
+      order: [['nome', 'ASC']]
+    });
+
+    res.json(pacientes);
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao pesquisar pacientes." });
   }
 };
 

@@ -63,6 +63,7 @@ router.delete(
   documentosController.apagarDocumento
 );
 
+router.get("/:id_consultas", auth, consultasController.verConsultaDetalhes);
 
 
 module.exports = router;
