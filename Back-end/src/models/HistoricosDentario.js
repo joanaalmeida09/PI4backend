@@ -27,6 +27,10 @@ const HistoricoDentario = sequelize.define('HistoricoDentario', {
         type: DataTypes.STRING(250),
         allowNull: true
     },
+    ficheiro_consentimento_url: {
+        type: DataTypes.STRING,
+        allowNull: true
+    },
     id_perfis: {
         type: DataTypes.INTEGER,
         allowNull: false

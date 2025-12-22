@@ -1,5 +1,8 @@
 const Consentimentos = require("../models/Consentimentos");
 const Perfis = require("../models/Perfis");
+const Utilizadores = require("../models/Utilizadores");
+const { sendMail } = require("./controllerEmail");
+const { uploadFile } = require("../services/cloudinaryService");
 
 /**
  * LISTAR CONSENTIMENTOS (gestor)
@@ -26,24 +29,86 @@ exports.listarConsentimentos = async (req, res) => {
 
 /**
  * CRIAR CONSENTIMENTO (automático ao criar paciente)
+ * POST /consentimentos/:id_perfis
  */
-exports.criarConsentimento = async (id_perfis) => {
-  return Consentimentos.create({
-    id_perfis,
-    estado: "em_falta"
-  });
+exports.criarConsentimento = async (req, res) => {
+  try {
+    const { id_perfis } = req.params;
+
+    // Verificar se o paciente existe
+    const perfil = await Perfis.findByPk(id_perfis);
+    if (!perfil) {
+      return res.status(404).json({ message: "Paciente não encontrado." });
+    }
+
+    // Verificar se já tem consentimento
+    const existente = await Consentimentos.findOne({
+      where: { id_perfis }
+    });
+
+    if (existente) {
+      return res.status(400).json({ message: "Este paciente já tem um consentimento." });
+    }
+
+    // Criar consentimento com estado "em_falta"
+    const consentimento = await Consentimentos.create({
+      id_perfis,
+      estado: "em_falta",
+      ficheiro_assinado: null,
+      assinado_em: null
+    });
+
+    // Enviar email ao paciente com link para consentir
+    try {
+      const utilizador = await Utilizadores.findByPk(perfil.id_utilizadores);
+      if (utilizador && utilizador.email) {
+        const linkConsentir = `http://localhost:3000/consentimentos/${id_perfis}/assinar`;
+        const assunto = "Consentimento RGPD - Clínica Dentária Clinimolelos";
+        const corpoEmail = `
+          <h2>Bem-vindo à Clínica Dentária Clinimolelos</h2>
+          <p>Para utilizar a nossa aplicação, necessitamos que aceite os nossos termos de consentimento RGPD.</p>
+          <p><strong>Clique no botão abaixo para consentir:</strong></p>
+          <a href="${linkConsentir}" style="display: inline-block; padding: 10px 20px; background-color: #8B7355; color: white; text-decoration: none; border-radius: 5px;">
+            Consentir
+          </a>
+          <p><em>Se não conseguir clicar, copie e cole este link no seu navegador:</em></p>
+          <p>${linkConsentir}</p>
+        `;
+
+        await sendMail({
+          to: utilizador.email,
+          subject: assunto,
+          body: corpoEmail
+        });
+      }
+    } catch (emailError) {
+      console.error("Erro ao enviar email:", emailError);
+    }
+
+    res.status(201).json({
+      message: "Consentimento criado. Email enviado ao paciente.",
+      consentimento
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao criar consentimento." });
+  }
 };
 
 
 /**
- * MARCAR COMO ASSINADO
- * PUT /consentimentos/:id_consentimentos/assinar
+ * MARCAR COMO ASSINADO (via email link)
+ * PUT /consentimentos/:id_perfis/assinar
  */
 exports.assinarConsentimento = async (req, res) => {
   try {
-    const { id_consentimentos } = req.params;
+    const { id_perfis } = req.params;
 
-    const consentimento = await Consentimentos.findByPk(id_consentimentos);
+    const consentimento = await Consentimentos.findOne({
+      where: { id_perfis }
+    });
+
     if (!consentimento) {
       return res.status(404).json({ message: "Consentimento não encontrado." });
     }
@@ -53,7 +118,10 @@ exports.assinarConsentimento = async (req, res) => {
       assinado_em: new Date()
     });
 
-    res.json({ message: "Consentimento assinado com sucesso." });
+    res.json({ 
+      message: "Consentimento assinado com sucesso!",
+      consentimento 
+    });
 
   } catch (error) {
     console.error(error);
@@ -64,28 +132,107 @@ exports.assinarConsentimento = async (req, res) => {
 
 /**
  * UPLOAD DE FICHEIRO ASSINADO
- * PUT /consentimentos/:id_consentimentos/upload
+ * PUT /consentimentos/:id_perfis/upload
  */
 exports.uploadFicheiro = async (req, res) => {
   try {
-    const { id_consentimentos } = req.params;
-    const { ficheiro } = req.body; // path ou nome do ficheiro
+    const { id_perfis } = req.params;
 
-    const consentimento = await Consentimentos.findByPk(id_consentimentos);
+    // Validar ficheiro
+    if (!req.file) {
+      return res.status(400).json({ message: "Ficheiro é obrigatório." });
+    }
+
+    const consentimento = await Consentimentos.findOne({
+      where: { id_perfis }
+    });
+
     if (!consentimento) {
       return res.status(404).json({ message: "Consentimento não encontrado." });
     }
 
-    await consentimento.update({
-      ficheiro_assinado: ficheiro,
-      estado: "assinado",
-      assinado_em: new Date()
-    });
+    // Upload ao Cloudinary
+    try {
+      const fileUrl = await uploadFile(
+        req.file.buffer,
+        `consentimento-assinado-${id_perfis}-${Date.now()}`,
+        "consentimentos"
+      );
 
-    res.json({ message: "Ficheiro carregado com sucesso." });
+      // Atualizar com URL do ficheiro
+      await consentimento.update({
+        ficheiro_assinado: fileUrl,
+        estado: "assinado",
+        data_assinatura: new Date()
+      });
+
+      res.json({
+        message: "Ficheiro assinado carregado com sucesso.",
+        consentimento
+      });
+
+    } catch (uploadError) {
+      console.error("Erro ao fazer upload:", uploadError);
+      return res.status(500).json({ 
+        message: "Erro ao fazer upload do ficheiro." 
+      });
+    }
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Erro ao carregar ficheiro." });
+    res.status(500).json({ message: "Erro ao processar ficheiro." });
+  }
+};
+
+/**
+ * DOWNLOAD DO MODELO DE CONSENTIMENTO
+ * GET /consentimentos/:id_perfis/modelo
+ */
+exports.downloadModelo = async (req, res) => {
+  try {
+    // Link para download do modelo (pode ser um URL externo ou gerar um PDF)
+    // Por enquanto, retorna um JSON com o link
+    const modeloURL = "https://res.cloudinary.com/seu-cloud/raw/upload/modelo_consentimento.pdf";
+    
+    res.json({
+      message: "Modelo disponível para download",
+      modelo_url: modeloURL,
+      instrucoes: "1. Faça download do modelo\n2. Imprima e assine\n3. Escaneie e faça upload"
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao gerar modelo." });
+  }
+};
+
+/**
+ * VER DOCUMENTO ASSINADO
+ * GET /consentimentos/:id_perfis/documento
+ */
+exports.verDocumento = async (req, res) => {
+  try {
+    const { id_perfis } = req.params;
+
+    const consentimento = await Consentimentos.findOne({
+      where: { id_perfis }
+    });
+
+    if (!consentimento) {
+      return res.status(404).json({ message: "Consentimento não encontrado." });
+    }
+
+    if (!consentimento.ficheiro_assinado) {
+      return res.status(404).json({ message: "Nenhum documento assinado disponível." });
+    }
+
+    res.json({
+      ficheiro_url: consentimento.ficheiro_assinado,
+      data_assinado: consentimento.assinado_em
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao obter documento." });
   }
 };

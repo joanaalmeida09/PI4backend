@@ -1,21 +1,34 @@
 require('dotenv').config();
 const { Sequelize } = require('sequelize');
 
-const sequelize = new Sequelize({
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT, 
-    dialect: process.env.DB_DIALECT,
-    username: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    logging: console.log, 
-    pool: {
-        max: 15,       
-        min: 5,        
-        acquire: 60000, 
-        idle: 10000    
-    }
-});
+// Se estiver em produção (Render), usa DATABASE_URL
+// Se não, constrói a partir das variáveis individuais
+const sequelize = process.env.DATABASE_URL 
+  ? new Sequelize(process.env.DATABASE_URL, {
+      dialect: 'postgres',
+      logging: false,
+      pool: {
+        max: 5,
+        min: 1,
+        acquire: 30000,
+        idle: 10000
+      }
+    })
+  : new Sequelize({
+      host: process.env.DB_HOST,
+      port: process.env.DB_PORT, 
+      dialect: process.env.DB_DIALECT || 'postgres',
+      username: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME,
+      logging: console.log, 
+      pool: {
+          max: 15,       
+          min: 5,        
+          acquire: 60000, 
+          idle: 10000    
+      }
+  });
 
 async function connectDb() {
     try {

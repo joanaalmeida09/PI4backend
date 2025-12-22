@@ -4,13 +4,13 @@ const storage = multer.memoryStorage();
 
 const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB para ficheiros maiores
   fileFilter: (req, file, cb) => {
-    const allow = ["pdf"];
+    const allowedExtensions = ["pdf", "jpg", "jpeg", "png", "gif", "bmp"];
     const ext = file.originalname.split(".").pop().toLowerCase();
 
-    if (!allow.includes(ext)) {
-      return cb(new Error("Apenas PDFs são permitidos."), false);
+    if (!allowedExtensions.includes(ext)) {
+      return cb(new Error("Apenas PDFs e imagens (JPG, PNG, GIF, BMP) são permitidos."), false);
     }
 
     cb(null, true);

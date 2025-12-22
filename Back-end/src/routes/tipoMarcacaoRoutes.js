@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const tipoMarcacaoController = require('../controllers/tipoMarcacaoController');
-const auth = require('../middlewares/auth');
+const { autenticarToken } = require('../middlewares/auth');
 
 // GET /tipo-marcacao
-router.get('/', auth, tipoMarcacaoController.listarTiposMarcacao);
+router.get('/', autenticarToken, tipoMarcacaoController.listarTiposMarcacao);
 
 module.exports = router;

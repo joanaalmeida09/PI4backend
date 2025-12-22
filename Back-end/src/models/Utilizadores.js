@@ -26,6 +26,16 @@ const Utilizadores = sequelize.define('Utilizadores', {
     id_tipo_utilizadores: {
         type: DataTypes.INTEGER,
         allowNull: false
+    },
+
+    reset_code: {
+        type: DataTypes.STRING(10),
+        allowNull: true
+    },
+
+    reset_expires: {
+        type: DataTypes.DATE,
+        allowNull: true
     }
 
 }, {

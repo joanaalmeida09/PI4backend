@@ -1,8 +1,23 @@
 const DiasBloqueados = require("../models/diasBloqueados");
+const Medicos = require("../models/Medicos");
 
+// BLOQUEAR DIA (médico logado)
 exports.bloquearDia = async (req, res) => {
   try {
-    const { id_medicos, data, motivo } = req.body;
+    const { data, motivo } = req.body;
+
+    // Buscar ID do médico usando o ID do utilizador
+    const medico = await Medicos.findOne({
+      where: { id_utilizadores: req.user.id_utilizadores }
+    });
+
+    if (!medico) {
+      return res.status(403).json({
+        message: "Apenas médicos podem bloquear dias."
+      });
+    }
+
+    const id_medicos = medico.id_medicos;
 
     const jaBloqueado = await DiasBloqueados.findOne({
       where: { id_medicos, data }
@@ -31,9 +46,21 @@ exports.bloquearDia = async (req, res) => {
   }
 };
 
-exports.listarDiasBloqueados = async (req, res) => {
+// LISTAR DIAS BLOQUEADOS (médico logado)
+exports.listarDiasBloqueadosMedico = async (req, res) => {
   try {
-    const { id_medicos } = req.params;
+    // Buscar ID do médico usando o ID do utilizador
+    const medico = await Medicos.findOne({
+      where: { id_utilizadores: req.user.id_utilizadores }
+    });
+
+    if (!medico) {
+      return res.status(403).json({
+        message: "Apenas médicos podem listar dias bloqueados."
+      });
+    }
+
+    const id_medicos = medico.id_medicos;
 
     const dias = await DiasBloqueados.findAll({
       where: { id_medicos },
@@ -48,14 +75,33 @@ exports.listarDiasBloqueados = async (req, res) => {
   }
 };
 
-exports.desbloquearDia = async (req, res) => {
+// DESBLOQUEAR DIA
+exports.removerBloqueio = async (req, res) => {
   try {
     const { id_dias_bloqueados } = req.params;
+
+    // Buscar ID do médico usando o ID do utilizador
+    const medico = await Medicos.findOne({
+      where: { id_utilizadores: req.user.id_utilizadores }
+    });
+
+    if (!medico) {
+      return res.status(403).json({
+        message: "Apenas médicos podem remover bloqueios."
+      });
+    }
+
+    const id_medicos = medico.id_medicos;
 
     const dia = await DiasBloqueados.findByPk(id_dias_bloqueados);
 
     if (!dia) {
       return res.status(404).json({ message: "Bloqueio não encontrado." });
+    }
+
+    // segurança: só o médico dono pode apagar
+    if (dia.id_medicos !== id_medicos) {
+      return res.status(403).json({ message: "Sem permissão." });
     }
 
     await dia.destroy();

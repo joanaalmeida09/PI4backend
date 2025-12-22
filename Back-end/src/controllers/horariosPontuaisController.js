@@ -1,4 +1,5 @@
-const HorariosPontuais = require("../models/HorariosPontuais");
+const HorariosPontuais = require("../models/horariosPontuais");
+const Medicos = require("../models/Medicos");
 
 /**
  * CRIAR HORÁRIO PONTUAL
@@ -7,12 +8,24 @@ const HorariosPontuais = require("../models/HorariosPontuais");
 exports.criarHorarioPontual = async (req, res) => {
   try {
     const {
-      id_medicos,
       data,
       horario_inicio,
       horario_fim,
       notas
     } = req.body;
+
+    // 🔐 médico logado - buscar ID do médico usando o ID do utilizador
+    const medico = await Medicos.findOne({
+      where: { id_utilizadores: req.user.id_utilizadores }
+    });
+
+    if (!medico) {
+      return res.status(403).json({
+        message: "Apenas médicos podem criar horários pontuais."
+      });
+    }
+
+    const id_medicos = medico.id_medicos;
 
     const horario = await HorariosPontuais.create({
       id_medicos,

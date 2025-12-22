@@ -1,12 +1,20 @@
 const express = require('express');
 const router = express.Router();
 
-const auth = require('../middlewares/auth');
+const { autenticarToken } = require('../middlewares/auth');
 const role = require('../middlewares/role');
 const dependentesController = require('../controllers/dependentesController');
 
-router.get('/:id_perfil', auth, role(2), dependentesController.listarDependentes);
-router.post('/criar', auth, role(2), dependentesController.criarDependente);
-router.put('/:id_perfis', auth, role(2), dependentesController.editarDependente);
+// Listar dependentes de um paciente
+router.get('/:id_perfis', autenticarToken, dependentesController.listarDependentes);
+
+// Criar dependente
+router.post('/:id_perfis/criar', autenticarToken, dependentesController.criarDependente);
+
+// Obter perfil do dependente
+router.get('/perfil/:id_dependentes', autenticarToken, dependentesController.obterDependente);
+
+// Eliminar dependente
+router.delete('/:id_dependentes', autenticarToken, dependentesController.eliminarDependente);
 
 module.exports = router;

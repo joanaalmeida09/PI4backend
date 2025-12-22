@@ -51,10 +51,9 @@ exports.criarDeclaracao = async (req, res) => {
 
     // 4️⃣ criar documento na BD
     const documento = await Documentos.create({
+      titulo: `Declaração - Consulta ${id_consultas}`,
       id_tipo_documentos,
-      caminho_ficheiro: uploadResult.secure_url,
-      cloud_id: uploadResult.public_id,
-      observacoes: observacoes || null,
+      url: uploadResult.secure_url,
       id_consultas
     });
 

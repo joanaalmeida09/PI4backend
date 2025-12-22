@@ -32,7 +32,8 @@ exports.criarOuAtualizarHabitos = async (req, res) => {
 
     await HabitosEstiloVida.create({
       ...dados,
-      id_perfis
+      id_perfis,
+      data: new Date()
     });
 
     res.status(201).json({ message: "Hábitos de vida criados com sucesso." });

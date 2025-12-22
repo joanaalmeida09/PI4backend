@@ -20,4 +20,4 @@ exports.autenticarToken = (req, res, next) => {
     });
 };
 
-module.exports = exports.autenticarToken;
+module.exports = exports;

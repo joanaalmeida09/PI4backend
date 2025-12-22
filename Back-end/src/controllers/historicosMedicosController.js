@@ -32,7 +32,8 @@ exports.criarOuAtualizarHistoricoMedico = async (req, res) => {
 
     await HistoricoMedico.create({
       ...dados,
-      id_perfis
+      id_perfis,
+      data: new Date()
     });
 
     res.status(201).json({ message: "Histórico médico criado com sucesso." });

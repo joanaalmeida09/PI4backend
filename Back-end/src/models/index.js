@@ -15,6 +15,7 @@ const Genero = require("./Genero");
 const EstadoCivil = require("./EstadoCivil");
 const SubsistemaSaude = require("./SubsistemasSaude");
 const Parentesco = require("./Parentesco");
+const Consentimentos = require("./Consentimentos");
 
 const HabitosEstilosVida = require("./HabitosEstilosVida");
 const HistoricoDentario = require("./HistoricosDentario");
@@ -106,6 +107,9 @@ HistoricoDentario.belongsTo(Perfil, { foreignKey: "id_perfis" });
 Perfil.hasMany(HistoricoMedico, { foreignKey: "id_perfis" });
 HistoricoMedico.belongsTo(Perfil, { foreignKey: "id_perfis" });
 
+Perfil.hasMany(Consentimentos, { foreignKey: "id_perfis" });
+Consentimentos.belongsTo(Perfil, { foreignKey: "id_perfis" });
+
 
 
 // EXPORTAÇÃO FINAL
@@ -127,6 +131,7 @@ module.exports = {
     EstadoCivil,
     SubsistemaSaude,
     Parentesco,
+    Consentimentos,
 
     HabitosEstilosVida,
     HistoricoDentario,

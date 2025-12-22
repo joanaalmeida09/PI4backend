@@ -234,3 +234,16 @@ exports.pesquisarPacientes = async (req, res) => {
   }
 };
 
+exports.listarTodosPacientes = async (req, res) => {
+  try {
+    const pacientes = await Perfis.findAll({
+      attributes: ['id_perfis', 'nome'],
+      order: [['nome', 'ASC']]
+    });
+
+    res.json({ pacientes });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao listar pacientes." });
+  }
+};

@@ -27,6 +27,11 @@ const Consultas = sequelize.define('Consultas', {
         type: DataTypes.STRING(200),
         allowNull: true
     },
+    estado: {
+        type: DataTypes.STRING(20),
+        allowNull: false,
+        defaultValue: "confirmada"
+    },
 
     id_perfis: {
         type: DataTypes.INTEGER,

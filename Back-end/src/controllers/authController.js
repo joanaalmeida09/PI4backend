@@ -1,7 +1,9 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const Utilizadores = require('../models/Utilizadores');
-const Perfis = require('../models/Perfis'); 
+const Perfis = require('../models/Perfis');
+const { sendMail } = require('./controllerEmail');
 
 const jwtSecret = process.env.JWT_SECRET;
 
@@ -113,5 +115,151 @@ exports.register = async (req, res) => {
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Erro no servidor." });
+    }
+};
+
+// -------- RECUPERAÇÃO DE PASSWORD --------
+
+/**
+ * PEDIR RESET DE PASSWORD
+ * POST /auth/forgot-password
+ * Body: { email }
+ */
+exports.forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ message: "Email é obrigatório." });
+        }
+
+        const utilizador = await Utilizadores.findOne({ where: { email } });
+        if (!utilizador) {
+            // Por segurança, não diz que o email não existe
+            return res.status(200).json({ 
+                message: "Se o email existe, receberá um código de recuperação." 
+            });
+        }
+
+        // Gerar código de 5 dígitos
+        const codigoReset = Math.floor(10000 + Math.random() * 90000).toString();
+        
+        // Guardar código e expiry (válido por 15 minutos)
+        const expiryTime = new Date(Date.now() + 15 * 60 * 1000);
+        
+        await utilizador.update({
+            reset_code: codigoReset,
+            reset_expires: expiryTime
+        });
+
+        // Enviar email com código
+        const corpoEmail = `
+            <h2>Recuperação de Palavra-Passe</h2>
+            <p>Recebeu este email porque solicitou uma recuperação de palavra-passe.</p>
+            <p><strong>Código de Recuperação (válido por 15 minutos):</strong></p>
+            <h1 style="letter-spacing: 5px; color: #8B7355;">${codigoReset}</h1>
+            <p>Introduza este código na aplicação para continuar.</p>
+            <p style="font-size: 12px; color: #999;">Se não solicitou isto, ignore este email.</p>
+        `;
+
+        await sendMail({
+            to: email,
+            subject: "Código de Recuperação - Clinimolelos",
+            body: corpoEmail
+        });
+
+        return res.status(200).json({ 
+            message: "Código de recuperação enviado por email." 
+        });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Erro ao processar recuperação." });
+    }
+};
+
+/**
+ * VERIFICAR CÓDIGO DE RESET
+ * POST /auth/verify-reset-code
+ * Body: { email, codigo }
+ */
+exports.verifyResetCode = async (req, res) => {
+    try {
+        const { email, codigo } = req.body;
+
+        if (!email || !codigo) {
+            return res.status(400).json({ message: "Email e código obrigatórios." });
+        }
+
+        const utilizador = await Utilizadores.findOne({ where: { email } });
+        
+        if (!utilizador) {
+            return res.status(401).json({ message: "Utilizador não encontrado." });
+        }
+
+        if (!utilizador.reset_code || utilizador.reset_code !== codigo.toString()) {
+            return res.status(401).json({ message: "Código inválido." });
+        }
+
+        if (new Date() > utilizador.reset_expires) {
+            return res.status(401).json({ message: "Código expirado." });
+        }
+
+        return res.status(200).json({ 
+            message: "Código verificado com sucesso.",
+            email: email
+        });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Erro ao verificar código." });
+    }
+};
+
+/**
+ * RESETAR PASSWORD
+ * POST /auth/reset-password
+ * Body: { email, codigo, nova_palavra_passe }
+ */
+exports.resetPassword = async (req, res) => {
+    try {
+        const { email, codigo, nova_palavra_passe } = req.body;
+
+        if (!email || !codigo || !nova_palavra_passe) {
+            return res.status(400).json({ message: "Todos os campos são obrigatórios." });
+        }
+
+        const utilizador = await Utilizadores.findOne({ where: { email } });
+        
+        if (!utilizador) {
+            return res.status(401).json({ message: "Utilizador não encontrado." });
+        }
+
+        if (!utilizador.reset_code || utilizador.reset_code !== codigo.toString()) {
+            return res.status(401).json({ message: "Código inválido." });
+        }
+
+        if (new Date() > utilizador.reset_expires) {
+            return res.status(401).json({ message: "Código expirado." });
+        }
+
+        // Hash da nova password
+        const passwordHash = await bcrypt.hash(nova_palavra_passe, 10);
+
+        // Atualizar password e limpar código
+        await utilizador.update({
+            palavra_passe: passwordHash,
+            reset_code: null,
+            reset_expires: null
+        });
+
+        return res.status(200).json({ 
+            message: "Palavra-passe alterada com sucesso. Pode fazer login.",
+            email: email
+        });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Erro ao resetar palavra-passe." });
     }
 };

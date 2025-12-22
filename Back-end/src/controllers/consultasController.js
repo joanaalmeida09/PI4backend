@@ -3,8 +3,8 @@ const Notificacoes = require('../models/Notificacoes');
 const Utilizadores = require('../models/Utilizadores');
 const Perfis = require('../models/Perfis');
 const Medicos = require('../models/Medicos');
-const DiasBloqueados = require("../models/DiasBloqueados");
-const HorariosPontuais = require("../models/HorariosPontuais");
+const DiasBloqueados = require("../models/diasBloqueados");
+const HorariosPontuais = require("../models/horariosPontuais");
 const TipoConsultas = require("../models/TipoConsultas");
 const TipoMarcacao = require("../models/TipoMarcacao");
 const { Op } = require("sequelize");
@@ -306,33 +306,38 @@ exports.verConsultaDetalhes = async (req, res) => {
 
     return res.json({
       id_consultas: consulta.id_consultas,
-      data: consulta.data_consulta,
+      data_consulta: consulta.data_consulta,
       horario_inicio: consulta.horario_inicio,
       horario_fim: consulta.horario_fim,
       estado: consulta.estado,
       observacoes: consulta.observacoes,
 
-      paciente: consulta.Perfi
+      paciente: consulta.Perfis
         ? {
-            id_perfis: consulta.Perfi.id_perfis,
-            nome: consulta.Perfi.nome
+            id_perfis: consulta.Perfis.id_perfis,
+            nome: consulta.Perfis.nome
           }
         : null,
 
-      medico: consulta.Medico
+      medico: consulta.Medicos
         ? {
-            id_medicos: consulta.Medico.id_medicos,
-            nome: consulta.Medico.nome_med
+            id_medicos: consulta.Medicos.id_medicos,
+            nome: consulta.Medicos.nome_med
           }
         : null,
 
-      tipo_consulta: consulta.TipoConsulta?.designacao || null,
-      tipo_marcacao: consulta.TipoMarcacao?.designacao || null
+      tipo_consulta: consulta.TipoConsultas
+        ? consulta.TipoConsultas.designacao
+        : null,
+
+      tipo_marcacao: consulta.TipoMarcacao
+        ? consulta.TipoMarcacao.designacao
+        : null
     });
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Erro ao obter detalhes da consulta."
     });
   }

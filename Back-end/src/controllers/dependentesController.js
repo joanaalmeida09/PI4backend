@@ -1,17 +1,20 @@
 const Perfis = require('../models/Perfis');
 const Parentesco = require('../models/Parentesco');
+const Utilizadores = require('../models/Utilizadores');
+const { sendMail } = require('./controllerEmail');
+const crypto = require('crypto');
 
 /**
- * LISTAR DEPENDENTES DE UM PERFIL
- * GET /dependentes/:id_perfil
+ * LISTAR DEPENDENTES DE UM PACIENTE
+ * GET /dependentes/:id_perfis
  */
 exports.listarDependentes = async (req, res) => {
   try {
-    const { id_perfil } = req.params;
+    const { id_perfis } = req.params;
 
     const dependentes = await Perfis.findAll({
       where: {
-        responsavel: { $ne: null }
+        responsavel: id_perfis
       },
       include: [
         {
@@ -31,29 +34,93 @@ exports.listarDependentes = async (req, res) => {
 
 /**
  * CRIAR DEPENDENTE
- * POST /dependentes/criar
+ * POST /dependentes/:id_perfis/criar
  */
 exports.criarDependente = async (req, res) => {
   try {
+    const { id_perfis } = req.params;
     const {
       nome,
       data_nasc,
       contacto_tel,
-      responsavel,
-      id_parentesco
+      id_estado_civil,
+      n_utente,
+      id_genero,
+      profissao,
+      nif,
+      morada,
+      cod_postal,
+      id_subsistemas_saude,
+      id_parentesco,
+      alcunhas,
+      email_responsavel
     } = req.body;
 
+    // Verificar se o paciente responsável existe
+    const responsavel = await Perfis.findByPk(id_perfis);
+    if (!responsavel) {
+      return res.status(404).json({ message: 'Paciente responsável não encontrado.' });
+    }
+
+    // 1️⃣ Gerar username e password
+    const username = nome.toLowerCase().replace(/\s+/g, '') + Math.random().toString(36).substr(2, 5);
+    const password = crypto.randomBytes(8).toString('hex');
+
+    // 2️⃣ Criar utilizador para o dependente
+    const novoUtilizador = await Utilizadores.create({
+      email: email_responsavel || responsavel.email,
+      palavra_passe: password,
+      id_tipo_utilizadores: 1  // Dependente é paciente (tipo 1)
+    });
+
+    // 3️⃣ Criar perfil do dependente
     const dependente = await Perfis.create({
+      id_utilizadores: novoUtilizador.id_utilizadores,
       nome,
       data_nasc,
       contacto_tel,
-      responsavel,
+      id_estado_civil,
+      n_utente,
+      id_genero,
+      profissao,
+      nif,
+      morada,
+      cod_postal,
+      id_subsistemas_saude,
       id_parentesco,
+      alcunhas,
+      responsavel: id_perfis,
       ativo: true
     });
 
+    // 4️⃣ Enviar email com credenciais
+    try {
+      const emailDestino = email_responsavel || responsavel.email;
+      const assunto = `Credenciais de Acesso - ${nome}`;
+      const corpoEmail = `
+        <h2>Bem-vindo à Clínica Dentária Clinimolelos</h2>
+        <p>Foi criada uma conta para ${nome} associada à sua conta.</p>
+        <p><strong>Credenciais de Acesso:</strong></p>
+        <ul>
+          <li><strong>Email:</strong> ${emailDestino}</li>
+          <li><strong>Palavra-passe:</strong> ${password}</li>
+        </ul>
+        <p>Por favor, utilize estas credenciais para fazer login na aplicação móvel.</p>
+        <p><em>Nota: Recomendamos que altere a palavra-passe após o primeiro acesso.</em></p>
+      `;
+
+      await sendMail({
+        to: emailDestino,
+        subject: assunto,
+        body: corpoEmail
+      });
+    } catch (emailError) {
+      console.error('Erro ao enviar email:', emailError);
+      // Não falha a criação se o email não for enviado
+    }
+
     res.status(201).json({
-      message: 'Dependente criado com sucesso.',
+      message: 'Dependente criado com sucesso. Email enviado com credenciais.',
       dependente
     });
 
@@ -64,27 +131,53 @@ exports.criarDependente = async (req, res) => {
 };
 
 /**
- * EDITAR DEPENDENTE
- * PUT /dependentes/:id_perfis
+ * OBTER PERFIL DO DEPENDENTE
+ * GET /dependentes/perfil/:id_dependentes
  */
-exports.editarDependente = async (req, res) => {
+exports.obterDependente = async (req, res) => {
   try {
-    const { id_perfis } = req.params;
+    const { id_dependentes } = req.params;
 
-    const dependente = await Perfis.findByPk(id_perfis);
+    const dependente = await Perfis.findByPk(id_dependentes, {
+      include: [
+        {
+          model: Parentesco,
+          attributes: ['designacao']
+        }
+      ]
+    });
+
     if (!dependente) {
       return res.status(404).json({ message: 'Dependente não encontrado.' });
     }
 
-    await dependente.update(req.body);
-
-    res.json({
-      message: 'Dependente atualizado com sucesso.',
-      dependente
-    });
+    res.json({ dependente });
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Erro ao atualizar dependente.' });
+    res.status(500).json({ message: 'Erro ao obter dependente.' });
+  }
+};
+
+/**
+ * ELIMINAR DEPENDENTE
+ * DELETE /dependentes/:id_dependentes
+ */
+exports.eliminarDependente = async (req, res) => {
+  try {
+    const { id_dependentes } = req.params;
+
+    const dependente = await Perfis.findByPk(id_dependentes);
+    if (!dependente) {
+      return res.status(404).json({ message: 'Dependente não encontrado.' });
+    }
+
+    await dependente.destroy();
+
+    res.json({ message: 'Dependente eliminado com sucesso.' });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Erro ao eliminar dependente.' });
   }
 };

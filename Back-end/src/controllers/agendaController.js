@@ -1,6 +1,6 @@
 const Consultas = require("../models/Consultas");
-const DiasBloqueados = require("../models/DiasBloqueados");
-const HorariosPontuais = require("../models/HorariosPontuais");
+const DiasBloqueados = require("../models/diasBloqueados");
+const HorariosPontuais = require("../models/horariosPontuais");
 const Medicos = require("../models/Medicos");
 const { Op } = require("sequelize");
 
