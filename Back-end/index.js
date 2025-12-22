@@ -16,7 +16,10 @@ app.use('/', routes);
 async function startServer() {
     try {
         await connectDb();
-        await sequelize.sync();
+        // Só sincroniza em desenvolvimento
+        if (process.env.NODE_ENV !== 'production') {
+            await sequelize.sync();
+        }
         
         app.listen(port, () => {
             console.log(`Server listening on http://localhost:${port}`);
