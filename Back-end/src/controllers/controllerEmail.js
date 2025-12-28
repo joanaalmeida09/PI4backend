@@ -1,31 +1,27 @@
 const nodemailer = require("nodemailer");
-require("dotenv").config();
 
+// criar transporter com Mailtrap
 const transporter = nodemailer.createTransport({
-  host: "smtp.mail.ru",
-  port: 587,
-  secure: false,
+  host: process.env.MAIL_HOST,
+  port: Number(process.env.MAIL_PORT),
+  secure: false, // ⚠️ false para porta 587
   auth: {
-    user: process.env.MAILRU_USER,
-    pass: process.env.MAILRU_PASS
-  },
-  tls: {
-    rejectUnauthorized: false
-  },
-  connectionTimeout: 15000,
-  greetingTimeout: 15000,
-  socketTimeout: 15000
-});
-
-transporter.verify((error, success) => {
-  if (error) {
-    console.error("SMTP VERIFY ERROR:", error.message);
-  } else {
-    console.log("SMTP READY (MAIL.RU 587)");
+    user: process.env.MAIL_USER,
+    pass: process.env.MAIL_PASS
   }
 });
 
-// 🔹 ENDPOINT (/email/send)
+// função reutilizável para enviar emails (usada nos controllers)
+const sendMail = async ({ to, subject, body }) => {
+  return transporter.sendMail({
+    from: process.env.MAIL_FROM,
+    to,
+    subject,
+    html: body
+  });
+};
+
+// rota de teste opcional (Postman)
 const sendEmail = async (req, res) => {
   const { to, subject, body } = req.body;
 
@@ -36,15 +32,10 @@ const sendEmail = async (req, res) => {
   }
 
   try {
-    await transporter.sendMail({
-      from: `"Clinimolelos" <${process.env.MAILRU_USER}>`,
-      to,
-      subject,
-      html: body
-    });
+    await sendMail({ to, subject, body });
 
     return res.status(200).json({
-      message: "Email enviado com sucesso"
+      message: "Email enviado com sucesso (Mailtrap)"
     });
   } catch (error) {
     console.error("Erro ao enviar email:", error.message);
@@ -55,17 +46,7 @@ const sendEmail = async (req, res) => {
   }
 };
 
-// 🔹 USO INTERNO (criarPaciente)
-const sendMail = async ({ to, subject, body }) => {
-  return transporter.sendMail({
-    from: `"Clinimolelos" <${process.env.MAILRU_USER}>`,
-    to,
-    subject,
-    html: body
-  });
-};
-
 module.exports = {
-  sendEmail,
-  sendMail
+  sendMail,
+  sendEmail
 };
