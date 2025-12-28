@@ -32,6 +32,8 @@ const emailHTML = ({ email, password }) => `
 
 // ================= CRIAR PACIENTE =================
 exports.criarPaciente = async (req, res) => {
+  const t = await sequelize.transaction();
+
   try {
     const {
       email,
@@ -49,30 +51,25 @@ exports.criarPaciente = async (req, res) => {
     } = req.body;
 
     if (!email || !nome) {
-      return res.status(400).json({
-        message: "Email e nome são obrigatórios."
-      });
+      await t.rollback();
+      return res.status(400).json({ message: "Email e nome são obrigatórios." });
     }
 
-    const existente = await Utilizadores.findOne({ where: { email } });
+    const existente = await Utilizadores.findOne({ where: { email }, transaction: t });
     if (existente) {
-      return res.status(409).json({
-        message: "Já existe um utilizador com este email."
-      });
+      await t.rollback();
+      return res.status(409).json({ message: "Já existe um utilizador com este email." });
     }
 
-    // password temporária
     const passwordPlain = crypto.randomBytes(4).toString("hex");
     const passwordHash = await bcrypt.hash(passwordPlain, 10);
 
-    // criar utilizador
     const utilizador = await Utilizadores.create({
       email,
       palavra_passe: passwordHash,
-      id_tipo_utilizadores: 1 // paciente
-    });
+      id_tipo_utilizadores: 1
+    }, { transaction: t });
 
-    // criar perfil
     const perfil = await Perfis.create({
       id_utilizadores: utilizador.id_utilizadores,
       nome,
@@ -87,31 +84,29 @@ exports.criarPaciente = async (req, res) => {
       id_estados_civis,
       id_subsistemas_saude,
       ativo: true
-    });
+    }, { transaction: t });
 
-    // associar perfil ao utilizador
-    await utilizador.update({
-      id_perfis: perfil.id_perfis
-    });
+    await utilizador.update(
+      { id_perfis: perfil.id_perfis },
+      { transaction: t }
+    );
 
-    // criar consentimento
     await Consentimentos.create({
       id_perfis: perfil.id_perfis,
       estado: "em_falta"
-    });
+    }, { transaction: t });
 
-    // email (não bloqueia criação)
+    await t.commit();
+
+    // email fora da transaction
     try {
       await sendMail({
         to: email,
         subject: "Acesso à Clinimolelos",
-        body: emailHTML({
-          email,
-          password: passwordPlain
-        })
+        body: emailHTML({ email, password: passwordPlain })
       });
-    } catch (emailError) {
-      console.error("ERRO AO ENVIAR EMAIL:", emailError.message);
+    } catch (e) {
+      console.error("Email falhou:", e.message);
     }
 
     return res.status(201).json({
@@ -119,9 +114,9 @@ exports.criarPaciente = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("ERRO AO CRIAR PACIENTE:", error.message);
-    console.error(error);
+    await t.rollback();
 
+    console.error("ERRO AO CRIAR PACIENTE:", error.message);
     return res.status(500).json({
       message: "Erro ao criar paciente.",
       error: error.message
