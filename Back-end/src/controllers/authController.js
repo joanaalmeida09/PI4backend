@@ -143,6 +143,7 @@ exports.forgotPassword = async (req, res) => {
 
         // Gerar código de 5 dígitos
         const codigoReset = Math.floor(10000 + Math.random() * 90000).toString();
+        console.log(`DEBUG: Código de reset para ${email}: ${codigoReset}`);
         
         // Guardar código e expiry (válido por 15 minutos)
         const expiryTime = new Date(Date.now() + 15 * 60 * 1000);

@@ -51,6 +51,7 @@ exports.criarMedico = async (req, res) => {
 
     // password automática
     const passwordPlain = crypto.randomBytes(4).toString("hex");
+    console.log(`DEBUG: Password gerada para Médico (${email}): ${passwordPlain}`);
     const passwordHash = await bcrypt.hash(passwordPlain, 10);
 
     // criar utilizador (médico = 2)

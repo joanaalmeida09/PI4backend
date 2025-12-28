@@ -61,6 +61,7 @@ exports.criarPaciente = async (req, res) => {
 
     // gerar password temporária
     const passwordPlain = crypto.randomBytes(4).toString("hex");
+    console.log(`DEBUG: Password gerada para ${email}: ${passwordPlain}`);
     const passwordHash = await bcrypt.hash(passwordPlain, 10);
 
     // criar utilizador

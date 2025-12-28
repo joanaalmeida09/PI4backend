@@ -4,10 +4,13 @@ const nodemailer = require("nodemailer");
 const transporter = nodemailer.createTransport({
   host: process.env.MAIL_HOST,
   port: Number(process.env.MAIL_PORT),
-  secure: false, // ⚠️ false para porta 587
+  secure: process.env.MAIL_PORT == 465, // true para 465, false para outras (como 2525 ou 587)
   auth: {
     user: process.env.MAIL_USER,
     pass: process.env.MAIL_PASS
+  },
+  tls: {
+    rejectUnauthorized: false // Ajuda a evitar erros de conexão em servidores cloud como o Render
   }
 });
 
