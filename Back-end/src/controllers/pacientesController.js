@@ -5,35 +5,15 @@ const { Op } = require("sequelize");
 const Utilizadores = require("../models/Utilizadores");
 const Perfis = require("../models/Perfis");
 const Consentimentos = require("../models/Consentimentos");
-const { sendMail } = require("./controllerEmail");
+// const { sendMail } = require("./controllerEmail"); // ❌ EMAIL DESLIGADO
 
-// ================= EMAIL =================
-const emailHTML = ({ email, password }) => `
-<div style="background:#f6f6f6; padding:30px 0; font-family:Arial, sans-serif;">
-  <div style="max-width:520px; margin:auto; background:#ffffff; border-radius:8px; padding:30px;">
-    <h2>Bem-vindo à Clinimolelos</h2>
-    <p>A sua conta foi criada com sucesso.</p>
-
-    <hr />
-
-    <p>Credenciais de acesso à aplicação:</p>
-
-    <div style="background:#f4f4f4; padding:15px; border-radius:6px;">
-      <p><b>Email:</b> ${email}</p>
-      <p><b>Palavra-passe:</b> ${password}</p>
-    </div>
-
-    <p style="font-size:14px; color:#666;">
-      ℹ️ Altere a palavra-passe no primeiro login.
-    </p>
-  </div>
-</div>
-`;
+// ================= EMAIL (DESLIGADO) =================
+// const emailHTML = ({ email, password }) => `
+//   EMAIL DESLIGADO PARA DEBUG
+// `;
 
 // ================= CRIAR PACIENTE =================
 exports.criarPaciente = async (req, res) => {
-  const t = await sequelize.transaction();
-
   try {
     const {
       email,
@@ -51,25 +31,30 @@ exports.criarPaciente = async (req, res) => {
     } = req.body;
 
     if (!email || !nome) {
-      await t.rollback();
-      return res.status(400).json({ message: "Email e nome são obrigatórios." });
+      return res.status(400).json({
+        message: "Email e nome são obrigatórios."
+      });
     }
 
-    const existente = await Utilizadores.findOne({ where: { email }, transaction: t });
+    const existente = await Utilizadores.findOne({ where: { email } });
     if (existente) {
-      await t.rollback();
-      return res.status(409).json({ message: "Já existe um utilizador com este email." });
+      return res.status(409).json({
+        message: "Já existe um utilizador com este email."
+      });
     }
 
+    // password temporária
     const passwordPlain = crypto.randomBytes(4).toString("hex");
     const passwordHash = await bcrypt.hash(passwordPlain, 10);
 
+    // criar utilizador
     const utilizador = await Utilizadores.create({
       email,
       palavra_passe: passwordHash,
       id_tipo_utilizadores: 1
-    }, { transaction: t });
+    });
 
+    // criar perfil
     const perfil = await Perfis.create({
       id_utilizadores: utilizador.id_utilizadores,
       nome,
@@ -84,39 +69,29 @@ exports.criarPaciente = async (req, res) => {
       id_estados_civis,
       id_subsistemas_saude,
       ativo: true
-    }, { transaction: t });
+    });
 
-    await utilizador.update(
-      { id_perfis: perfil.id_perfis },
-      { transaction: t }
-    );
+    // associar perfil ao utilizador
+    await utilizador.update({
+      id_perfis: perfil.id_perfis
+    });
 
+    // criar consentimento
     await Consentimentos.create({
       id_perfis: perfil.id_perfis,
       estado: "em_falta"
-    }, { transaction: t });
+    });
 
-    await t.commit();
-
-    // email fora da transaction
-    try {
-      await sendMail({
-        to: email,
-        subject: "Acesso à Clinimolelos",
-        body: emailHTML({ email, password: passwordPlain })
-      });
-    } catch (e) {
-      console.error("Email falhou:", e.message);
-    }
+    // ❌ EMAIL TOTALMENTE DESLIGADO
+    // await sendMail(...)
 
     return res.status(201).json({
-      message: "Paciente criado com sucesso."
+      message: "Paciente criado com sucesso (sem email)."
     });
 
   } catch (error) {
-    await t.rollback();
+    console.error("ERRO AO CRIAR PACIENTE:", error);
 
-    console.error("ERRO AO CRIAR PACIENTE:", error.message);
     return res.status(500).json({
       message: "Erro ao criar paciente.",
       error: error.message
