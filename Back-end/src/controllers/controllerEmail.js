@@ -16,6 +16,7 @@ const transporter = nodemailer.createTransport({
 
 // função reutilizável para enviar emails (usada nos controllers)
 const sendMail = async ({ to, subject, body }) => {
+  console.log(`[Email] A enviar para: ${to}...`);
   return transporter.sendMail({
     from: process.env.MAIL_FROM,
     to,
