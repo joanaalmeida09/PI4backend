@@ -5,12 +5,26 @@ const { Op } = require("sequelize");
 const Utilizadores = require("../models/Utilizadores");
 const Perfis = require("../models/Perfis");
 const Consentimentos = require("../models/Consentimentos");
-// const { sendMail } = require("./controllerEmail"); // ❌ EMAIL DESLIGADO
+const { sendMail } = require("./controllerEmail");
 
 // ================= EMAIL (DESLIGADO) =================
-// const emailHTML = ({ email, password }) => `
-//   EMAIL DESLIGADO PARA DEBUG
-// `;
+const emailHTML = ({ email, password }) => `
+<div style="background:#f6f6f6; padding:30px; font-family:Arial">
+  <div style="max-width:520px; margin:auto; background:#fff; padding:20px; border-radius:8px">
+    <h2>Bem-vindo à Clinimolelos</h2>
+    <p>A sua conta foi criada com sucesso.</p>
+
+    <div style="background:#f4f4f4; padding:15px; border-radius:6px">
+      <p><b>Email:</b> ${email}</p>
+      <p><b>Palavra-passe:</b> ${password}</p>
+    </div>
+
+    <p style="font-size:13px;color:#666">
+      Altere a palavra-passe no primeiro login.
+    </p>
+  </div>
+</div>
+`;
 
 // ================= CRIAR PACIENTE =================
 exports.criarPaciente = async (req, res) => {
@@ -30,12 +44,14 @@ exports.criarPaciente = async (req, res) => {
       id_subsistemas_saude
     } = req.body;
 
+    // validações básicas
     if (!email || !nome) {
       return res.status(400).json({
         message: "Email e nome são obrigatórios."
       });
     }
 
+    // verificar se já existe
     const existente = await Utilizadores.findOne({ where: { email } });
     if (existente) {
       return res.status(409).json({
@@ -43,7 +59,7 @@ exports.criarPaciente = async (req, res) => {
       });
     }
 
-    // password temporária
+    // gerar password temporária
     const passwordPlain = crypto.randomBytes(4).toString("hex");
     const passwordHash = await bcrypt.hash(passwordPlain, 10);
 
@@ -51,7 +67,7 @@ exports.criarPaciente = async (req, res) => {
     const utilizador = await Utilizadores.create({
       email,
       palavra_passe: passwordHash,
-      id_tipo_utilizadores: 1
+      id_tipo_utilizadores: 1 // paciente
     });
 
     // criar perfil
@@ -82,11 +98,21 @@ exports.criarPaciente = async (req, res) => {
       estado: "em_falta"
     });
 
-    // ❌ EMAIL TOTALMENTE DESLIGADO
-    // await sendMail(...)
+    // 👉 RESPONDE LOGO AO CLIENTE
+    res.status(201).json({
+      message: "Paciente criado com sucesso. Credenciais enviadas por email."
+    });
 
-    return res.status(201).json({
-      message: "Paciente criado com sucesso (sem email)."
+    // 👉 EMAIL EM BACKGROUND (não bloqueia)
+    sendMail({
+      to: email,
+      subject: "Acesso à Clinimolelos",
+      body: emailHTML({
+        email,
+        password: passwordPlain
+      })
+    }).catch(err => {
+      console.error("Erro ao enviar email:", err.message);
     });
 
   } catch (error) {
