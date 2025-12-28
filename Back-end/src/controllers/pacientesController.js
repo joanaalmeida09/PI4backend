@@ -1,25 +1,22 @@
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
-const { Op } = require('sequelize');
+const { Op } = require("sequelize");
 
 const Utilizadores = require("../models/Utilizadores");
 const Perfis = require("../models/Perfis");
-const { sendMail } = require("./controllerEmail");
 const Consentimentos = require("../models/Consentimentos");
+const { sendMail } = require("./controllerEmail");
 
-// HTML do email
+// ================= EMAIL =================
 const emailHTML = ({ email, password }) => `
 <div style="background:#f6f6f6; padding:30px 0; font-family:Arial, sans-serif;">
   <div style="max-width:520px; margin:auto; background:#ffffff; border-radius:8px; padding:30px;">
-    <div style="text-align:center; margin-bottom:20px;">
-    </div>
-
     <h2>Bem-vindo à Clinimolelos</h2>
-    <p>Olá utente, a sua conta foi criada com sucesso! </p>
+    <p>A sua conta foi criada com sucesso.</p>
 
-    <hr style="border:none; border-top:1px solid #eee; margin:20px 0;" />
+    <hr />
 
-    <p>Aqui estão as suas credenciais de acesso a nossa aplicação móvel, onde pode ver consultas marcadas, descarregar exames clínicos entre muitas outras coisas:</p>
+    <p>Credenciais de acesso à aplicação:</p>
 
     <div style="background:#f4f4f4; padding:15px; border-radius:6px;">
       <p><b>Email:</b> ${email}</p>
@@ -27,12 +24,13 @@ const emailHTML = ({ email, password }) => `
     </div>
 
     <p style="font-size:14px; color:#666;">
-      ℹ️ Ao fazer login pela primeira vez, altere a sua palavra-passe para segurança dos seus dados.
+      ℹ️ Altere a palavra-passe no primeiro login.
     </p>
   </div>
 </div>
 `;
 
+// ================= CRIAR PACIENTE =================
 exports.criarPaciente = async (req, res) => {
   try {
     const {
@@ -67,14 +65,14 @@ exports.criarPaciente = async (req, res) => {
     const passwordPlain = crypto.randomBytes(4).toString("hex");
     const passwordHash = await bcrypt.hash(passwordPlain, 10);
 
-    // utilizador
+    // criar utilizador
     const utilizador = await Utilizadores.create({
       email,
       palavra_passe: passwordHash,
-      id_tipo_utilizadores: 1
+      id_tipo_utilizadores: 1 // paciente
     });
 
-    // perfil completo
+    // criar perfil
     const perfil = await Perfis.create({
       id_utilizadores: utilizador.id_utilizadores,
       nome,
@@ -91,43 +89,47 @@ exports.criarPaciente = async (req, res) => {
       ativo: true
     });
 
+    // associar perfil ao utilizador
     await utilizador.update({
       id_perfis: perfil.id_perfis
     });
 
-    // criar consentimento automaticamente
+    // criar consentimento
     await Consentimentos.create({
       id_perfis: perfil.id_perfis,
       estado: "em_falta"
     });
 
-
-    // email bonito
-    await sendMail({
-      to: email,
-      subject: "Acesso à Clinimolelos",
-      body: emailHTML({
-        email,
-        password: passwordPlain
-      })
-    });
+    // email (não bloqueia criação)
+    try {
+      await sendMail({
+        to: email,
+        subject: "Acesso à Clinimolelos",
+        body: emailHTML({
+          email,
+          password: passwordPlain
+        })
+      });
+    } catch (emailError) {
+      console.error("ERRO AO ENVIAR EMAIL:", emailError.message);
+    }
 
     return res.status(201).json({
-      message: "Paciente criado e email enviado com sucesso."
+      message: "Paciente criado com sucesso."
     });
 
   } catch (error) {
+    console.error("ERRO AO CRIAR PACIENTE:", error.message);
     console.error(error);
+
     return res.status(500).json({
-      message: "Erro ao criar paciente."
+      message: "Erro ao criar paciente.",
+      error: error.message
     });
   }
 };
 
-/**
- * ATUALIZAR NOTAS DO PACIENTE
- * PUT /pacientes/:id_perfis/notas
- */
+// ================= ATUALIZAR NOTAS =================
 exports.atualizarNotas = async (req, res) => {
   try {
     const { id_perfis } = req.params;
@@ -135,26 +137,23 @@ exports.atualizarNotas = async (req, res) => {
 
     const perfil = await Perfis.findByPk(id_perfis);
     if (!perfil) {
-      return res.status(404).json({ message: 'Perfil não encontrado.' });
+      return res.status(404).json({ message: "Perfil não encontrado." });
     }
 
     await perfil.update({ notas });
 
     res.json({
-      message: 'Notas atualizadas com sucesso.',
+      message: "Notas atualizadas com sucesso.",
       notas
     });
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Erro ao atualizar notas.' });
+    res.status(500).json({ message: "Erro ao atualizar notas." });
   }
 };
 
-/**
- * EDITAR PERFIL COMPLETO DO PACIENTE
- * PUT /pacientes/:id_perfis
- */
+// ================= EDITAR PERFIL COMPLETO =================
 exports.editarPerfilCompleto = async (req, res) => {
   try {
     const { id_perfis } = req.params;
@@ -164,10 +163,6 @@ exports.editarPerfilCompleto = async (req, res) => {
       return res.status(404).json({ message: "Perfil não encontrado." });
     }
 
-    /**
-     * Recebe TODOS os campos possíveis,
-     * mas só atualiza os que vierem no body
-     */
     await perfil.update({
       nome: req.body.nome ?? perfil.nome,
       data_nasc: req.body.data_nasc ?? perfil.data_nasc,
@@ -180,50 +175,44 @@ exports.editarPerfilCompleto = async (req, res) => {
       id_estados_civis: req.body.id_estados_civis ?? perfil.id_estados_civis,
       id_subsistemas_saude: req.body.id_subsistemas_saude ?? perfil.id_subsistemas_saude,
 
-      // campos das outras páginas
       historico_dentario: req.body.historico_dentario ?? perfil.historico_dentario,
       historico_medico: req.body.historico_medico ?? perfil.historico_medico,
       habitos_vida: req.body.habitos_vida ?? perfil.habitos_vida,
       plano_tratamento: req.body.plano_tratamento ?? perfil.plano_tratamento,
-      notas: req.body.notas ?? perfil.notas,
+      notas: req.body.notas ?? perfil.notas
     });
 
-    return res.json({
+    res.json({
       message: "Perfil atualizado com sucesso.",
       perfil
     });
 
   } catch (error) {
     console.error(error);
-    return res.status(500).json({
-      message: "Erro ao atualizar perfil."
-    });
+    res.status(500).json({ message: "Erro ao atualizar perfil." });
   }
 };
 
+// ================= PESQUISAR PACIENTES =================
 exports.pesquisarPacientes = async (req, res) => {
   try {
     const { query } = req.query;
 
-    const wherePerfil = {
-      ativo: true
-    };
+    const wherePerfil = { ativo: true };
 
     if (query) {
-      wherePerfil.nome = {
-        [Op.iLike]: `%${query}%`
-      };
+      wherePerfil.nome = { [Op.iLike]: `%${query}%` };
     }
 
     const pacientes = await Perfis.findAll({
-      attributes: ['id_perfis', 'nome'], 
+      attributes: ["id_perfis", "nome"],
       where: wherePerfil,
       include: [{
         model: Utilizadores,
-        attributes: ['email'] // opcional
+        attributes: ["email"]
       }],
       limit: 10,
-      order: [['nome', 'ASC']]
+      order: [["nome", "ASC"]]
     });
 
     res.json(pacientes);
@@ -234,14 +223,16 @@ exports.pesquisarPacientes = async (req, res) => {
   }
 };
 
+// ================= LISTAR TODOS =================
 exports.listarTodosPacientes = async (req, res) => {
   try {
     const pacientes = await Perfis.findAll({
-      attributes: ['id_perfis', 'nome'],
-      order: [['nome', 'ASC']]
+      attributes: ["id_perfis", "nome"],
+      order: [["nome", "ASC"]]
     });
 
     res.json({ pacientes });
+
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Erro ao listar pacientes." });
