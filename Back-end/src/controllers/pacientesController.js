@@ -108,7 +108,8 @@ exports.criarPaciente = async (req, res) => {
 
     // 👉 RESPONDE LOGO AO CLIENTE
     res.status(201).json({
-      message: "Paciente criado com sucesso. Credenciais enviadas por email."
+      message: "Paciente criado com sucesso. Credenciais enviadas por email.",
+      id_perfis: perfil.id_perfis
     });
 
     // 👉 EMAIL EM BACKGROUND (não bloqueia)
