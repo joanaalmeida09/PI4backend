@@ -126,9 +126,10 @@ exports.criarPaciente = async (req, res) => {
   } catch (error) {
     console.error("ERRO AO CRIAR PACIENTE:", error);
 
+    // Retornar a mensagem específica do erro para ajudar no debug
     return res.status(500).json({
-      message: "Erro ao criar paciente.",
-      error: error.message
+      message: "Erro ao criar paciente: " + error.message,
+      originalError: error
     });
   }
 };
