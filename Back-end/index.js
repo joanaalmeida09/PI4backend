@@ -17,8 +17,26 @@ async function startServer() {
     try {
         await connectDb();
         
-        // Sincronizar e atualizar a estrutura da base de dados (alter: true permite aumentar os campos)
-        await sequelize.sync({ alter: true });
+        // Reverter para sync normal para evitar erros com Views (como na tabela tipo_consultas)
+        if (process.env.NODE_ENV !== 'production') {
+            await sequelize.sync();
+        }
+
+        // Executar alterações manuais na tabela Perfis para aumentar os limites
+        try {
+            console.log("A atualizar limites da tabela Perfis...");
+            await sequelize.query(`ALTER TABLE perfis ALTER COLUMN nome TYPE VARCHAR(100);`);
+            await sequelize.query(`ALTER TABLE perfis ALTER COLUMN profissao TYPE VARCHAR(100);`);
+            await sequelize.query(`ALTER TABLE perfis ALTER COLUMN morada TYPE VARCHAR(100);`);
+            await sequelize.query(`ALTER TABLE perfis ALTER COLUMN responsavel TYPE VARCHAR(100);`);
+            await sequelize.query(`ALTER TABLE perfis ALTER COLUMN contacto_tel TYPE VARCHAR(20);`);
+            await sequelize.query(`ALTER TABLE perfis ALTER COLUMN cod_postal TYPE VARCHAR(20);`);
+            await sequelize.query(`ALTER TABLE perfis ALTER COLUMN nif TYPE VARCHAR(20);`);
+            console.log("Tabela Perfis atualizada com sucesso.");
+        } catch (sqlError) {
+            // Ignorar erro se já estiver atualizado ou se der erro de SQL (para não parar o servidor)
+            console.log("Nota: Tentativa de alterar colunas falhou (provavelmente já estão atualizadas ou erro de permissão).", sqlError.message);
+        }
         
         app.listen(port, () => {
             console.log(`Server listening on http://localhost:${port}`);
