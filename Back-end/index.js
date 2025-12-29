@@ -16,10 +16,9 @@ app.use('/', routes);
 async function startServer() {
     try {
         await connectDb();
-        // Só sincroniza em desenvolvimento
-        if (process.env.NODE_ENV !== 'production') {
-            await sequelize.sync();
-        }
+        
+        // Sincronizar e atualizar a estrutura da base de dados (alter: true permite aumentar os campos)
+        await sequelize.sync({ alter: true });
         
         app.listen(port, () => {
             console.log(`Server listening on http://localhost:${port}`);
