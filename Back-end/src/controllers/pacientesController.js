@@ -5,6 +5,13 @@ const { Op } = require("sequelize");
 const Utilizadores = require("../models/Utilizadores");
 const Perfis = require("../models/Perfis");
 const Consentimentos = require("../models/Consentimentos");
+const HistoricoDentario = require("../models/HistoricosDentario");
+const PlanosTratamento = require("../models/PlanosTratamento");
+const HistoricoMedico = require("../models/HistoricosMedicos");
+const ExamesClinicos = require("../models/ExamesClinico");
+const HabitosEstilosVida = require("../models/HabitosEstilosVida");
+const Medicos = require("../models/Medicos");
+const { uploadFile } = require("../services/cloudinaryService");
 const { sendMail } = require("./controllerEmail");
 
 // ================= EMAIL (DESLIGADO) =================
@@ -124,6 +131,145 @@ exports.criarPaciente = async (req, res) => {
       error: error.message
     });
   }
+};
+
+// ================= HISTÓRICO DENTÁRIO =================
+exports.adicionarHistoricoDentario = async (req, res) => {
+    try {
+        const { id_perfis } = req.params;
+        const { mot_consulta, cond_preexistentes, trat_ant, exp_anestesia, sensibilidade } = req.body;
+
+        const historico = await HistoricoDentario.create({
+            id_perfis,
+            mot_consulta,
+            cond_preexistentes,
+            trat_ant,
+            exp_anestesia,
+            sensibilidade,
+            data: new Date()
+        });
+
+        res.status(201).json({ message: "Histórico dentário adicionado.", historico });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erro ao adicionar histórico dentário." });
+    }
+};
+
+// ================= PLANO DE TRATAMENTO =================
+exports.adicionarPlanoTratamento = async (req, res) => {
+    try {
+        const { id_perfis } = req.params;
+        const { nome_plano, observacoes } = req.body;
+        
+        // Obter médico logado
+        const medico = await Medicos.findOne({ where: { id_utilizadores: req.user.id_utilizadores } });
+        if (!medico) return res.status(403).json({ message: "Apenas médicos podem criar planos." });
+
+        let ficheiro_url = null;
+        if (req.files && req.files.length > 0) {
+            const file = req.files[0]; 
+            const uploadResult = await uploadFile(file, 'planos_tratamento');
+            ficheiro_url = uploadResult.secure_url;
+        }
+
+        const plano = await PlanosTratamento.create({
+            id_perfis,
+            id_medicos: medico.id_medicos,
+            nome_plano,
+            observacoes,
+            ficheiro_url,
+            data_criacao: new Date()
+        });
+
+        res.status(201).json({ message: "Plano de tratamento adicionado.", plano });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erro ao adicionar plano de tratamento." });
+    }
+};
+
+// ================= HISTÓRICO MÉDICO =================
+exports.adicionarHistoricoMedico = async (req, res) => {
+    try {
+        const { id_perfis } = req.params;
+        const { condicoes_saude, medicamentos, alergias, cirurgias_ant, internamentos, gravidez } = req.body;
+
+        const historico = await HistoricoMedico.create({
+            id_perfis,
+            condicoes_saude,
+            medicamentos,
+            alergias,
+            cirurgias_ant,
+            internamentos,
+            gravidez: gravidez === 'true' || gravidez === true,
+            data: new Date()
+        });
+
+        res.status(201).json({ message: "Histórico médico adicionado.", historico });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erro ao adicionar histórico médico." });
+    }
+};
+
+// ================= EXAMES CLÍNICOS =================
+exports.adicionarExamesClinicos = async (req, res) => {
+    try {
+        const { id_perfis } = req.params;
+        const { tipo_exame } = req.body;
+
+        // Obter médico logado (opcional)
+        const medico = await Medicos.findOne({ where: { id_utilizadores: req.user.id_utilizadores } });
+        const id_medicos = medico ? medico.id_medicos : null;
+
+        let ficheiro_url = null;
+        let nome_ficheiro = null;
+
+        if (req.files && req.files.length > 0) {
+            const file = req.files[0];
+            const uploadResult = await uploadFile(file, 'exames_clinicos');
+            ficheiro_url = uploadResult.secure_url;
+            nome_ficheiro = file.originalname;
+        }
+
+        const exame = await ExamesClinicos.create({
+            id_perfis,
+            id_medicos,
+            tipo_exame,
+            ficheiro_url,
+            nome_ficheiro,
+            data_upload: new Date()
+        });
+
+        res.status(201).json({ message: "Exame clínico adicionado.", exame });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erro ao adicionar exame clínico." });
+    }
+};
+
+// ================= HÁBITOS E ESTILO DE VIDA =================
+exports.adicionarHabitos = async (req, res) => {
+    try {
+        const { id_perfis } = req.params;
+        const { higiene_oral, alimentacao, consumo_substancias, bruxismo, ativ_desportiva } = req.body;
+
+        const habitos = await HabitosEstilosVida.create({
+            id_perfis,
+            higiene_oral,
+            alimentacao,
+            consumo_substancias,
+            bruxismo,
+            ativ_desportiva,
+            data: new Date()
+        });
+
+        res.status(201).json({ message: "Hábitos adicionados.", habitos });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erro ao adicionar hábitos." });
+    }
 };
 
 // ================= ATUALIZAR NOTAS =================
