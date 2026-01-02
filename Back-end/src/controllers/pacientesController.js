@@ -383,3 +383,24 @@ exports.listarTodosPacientes = async (req, res) => {
     res.status(500).json({ message: "Erro ao listar pacientes." });
   }
 };
+
+// ================= REMOVER (INATIVAR) PACIENTE =================
+exports.removerPaciente = async (req, res) => {
+  try {
+    const { id_perfis } = req.params;
+
+    const perfil = await Perfis.findByPk(id_perfis);
+    if (!perfil) {
+      return res.status(404).json({ message: "Perfil não encontrado." });
+    }
+
+    // Soft delete: apenas muda o estado para inativo
+    await perfil.update({ ativo: false });
+
+    res.json({ message: "Paciente inativado com sucesso." });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao remover paciente." });
+  }
+};

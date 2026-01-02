@@ -18,6 +18,7 @@ router.post('/:id_perfis/habitos', autenticarToken, role(2), pacientesController
 
 router.put('/:id_perfis/notas', autenticarToken, role(2), pacientesController.atualizarNotas);
 router.put('/:id_perfis', autenticarToken, role(2), pacientesController.editarPerfilCompleto);
+router.delete('/:id_perfis', autenticarToken, role(2), pacientesController.removerPaciente);
 router.get('/pesquisar', autenticarToken, role(2), pacientesController.pesquisarPacientes);
 
 module.exports = router;

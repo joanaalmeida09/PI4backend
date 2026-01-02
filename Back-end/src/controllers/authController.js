@@ -38,6 +38,10 @@ exports.login = async (req, res) => {
             if (!perfil) {
                 return res.status(500).json({ message: "Erro: paciente sem perfil associado." });
             }
+
+            if (perfil.ativo === false) {
+                return res.status(403).json({ message: "Conta inativa. Contacte o administrador." });
+            }
         }
 
         // Gerar payload JWT
