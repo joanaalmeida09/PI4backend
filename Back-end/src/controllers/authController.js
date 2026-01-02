@@ -244,6 +244,12 @@ exports.resetPassword = async (req, res) => {
             return res.status(401).json({ message: "Código expirado." });
         }
 
+        // Verificar se a nova password é igual à antiga
+        const isSamePassword = await bcrypt.compare(nova_palavra_passe, utilizador.palavra_passe);
+        if (isSamePassword) {
+            return res.status(400).json({ message: "A nova palavra-passe não pode ser igual à atual." });
+        }
+
         // Hash da nova password
         const passwordHash = await bcrypt.hash(nova_palavra_passe, 10);
 
