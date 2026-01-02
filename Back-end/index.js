@@ -45,6 +45,16 @@ async function startServer() {
             } catch (e) {
                 console.log("Erro ao alterar planos_tratamento: " + e.message);
             }
+
+            // Exames Clínicos - substituir id_medicos por id_utilizadores
+            console.log("A atualizar tabela exames_clinicos...");
+            try {
+                await sequelize.query(`ALTER TABLE exames_clinicos DROP COLUMN IF EXISTS id_medicos;`);
+                await sequelize.query(`ALTER TABLE exames_clinicos ADD COLUMN IF NOT EXISTS id_utilizadores INTEGER;`);
+                console.log("Tabela exames_clinicos atualizada com sucesso (id_medicos -> id_utilizadores).");
+            } catch (e) {
+                console.log("Erro ao alterar exames_clinicos: " + e.message);
+            }
             
             console.log("Migrações executadas com sucesso.");
         } catch (sqlError) {

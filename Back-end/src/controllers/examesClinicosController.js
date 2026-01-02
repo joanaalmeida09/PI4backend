@@ -17,15 +17,6 @@ exports.uploadExame = async (req, res) => {
       });
     }
 
-    // Buscar ID do médico (opcional)
-    let id_medicos = null;
-    const medico = await Medicos.findOne({
-      where: { id_utilizadores: req.user.id_utilizadores }
-    });
-    if (medico) {
-      id_medicos = medico.id_medicos;
-    }
-
     // Upload ao Cloudinary
     const fileUrl = await uploadFile(
       req.file.buffer,
@@ -35,7 +26,7 @@ exports.uploadExame = async (req, res) => {
 
     const exame = await ExamesClinico.create({
       id_perfis,
-      id_medicos,
+      id_utilizadores: req.user.id_utilizadores,
       tipo_exame: tipo_exame || "Exame",
       ficheiro_url: fileUrl,
       nome_ficheiro: req.file.originalname,
@@ -110,15 +101,11 @@ exports.eliminarExame = async (req, res) => {
       return res.status(404).json({ message: "Exame não encontrado." });
     }
 
-    // Verificar permissão (médico que criou ou médico/gestor)
-    const medico = await Medicos.findOne({
-      where: { id_utilizadores: req.user.id_utilizadores }
-    });
-
-    if (exame.id_medicos && medico && exame.id_medicos !== medico.id_medicos) {
-      // Se não é o médico que criou, verifica se é gestor
+    // Verificar permissão (utilizador que criou ou gestor)
+    if (exame.id_utilizadores && exame.id_utilizadores !== req.user.id_utilizadores) {
+      // Se não é o utilizador que criou, verifica se é gestor (tipo 2)
       if (req.user.id_tipo_utilizadores !== 2) {
-        return res.status(403).json({ message: "Sem permissão." });
+        return res.status(403).json({ message: "Sem permissão para eliminar este exame." });
       }
     }
 
