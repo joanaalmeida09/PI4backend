@@ -16,13 +16,11 @@ exports.criarPlano = async (req, res) => {
       where: { id_utilizadores: req.user.id_utilizadores }
     });
 
-    if (!medico) {
-      return res.status(403).json({
-        message: "Apenas médicos podem criar planos de tratamento."
-      });
+    let id_medicos = null;
+    if (medico) {
+      id_medicos = medico.id_medicos;
     }
 
-    const id_medicos = medico.id_medicos;
     const dados = { id_perfis, nome_plano, observacoes, data_fim };
 
     // Se houver ficheiro, faz upload ao Cloudinary

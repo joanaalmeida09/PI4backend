@@ -33,7 +33,7 @@ const PlanosTratamento = sequelize.define('PlanosTratamento', {
     },
     id_medicos: {
         type: DataTypes.INTEGER,
-        allowNull: false
+        allowNull: true
     }
 }, {
     tableName: 'planos_tratamento',

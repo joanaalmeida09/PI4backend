@@ -166,7 +166,11 @@ exports.adicionarPlanoTratamento = async (req, res) => {
         
         // Obter médico logado
         const medico = await Medicos.findOne({ where: { id_utilizadores: req.user.id_utilizadores } });
-        if (!medico) return res.status(403).json({ message: "Apenas médicos podem criar planos." });
+        
+        let id_medicos = null;
+        if (medico) {
+            id_medicos = medico.id_medicos;
+        }
 
         let ficheiro_url = null;
         if (req.files && req.files.length > 0) {
