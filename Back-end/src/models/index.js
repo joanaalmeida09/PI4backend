@@ -107,9 +107,18 @@ HistoricoDentario.belongsTo(Perfil, { foreignKey: "id_perfis" });
 Perfil.hasMany(HistoricoMedico, { foreignKey: "id_perfis" });
 HistoricoMedico.belongsTo(Perfil, { foreignKey: "id_perfis" });
 
-Perfil.hasMany(Consentimentos, { foreignKey: "id_perfis" });
-Consentimentos.belongsTo(Perfil, { foreignKey: "id_perfis" });
+//Perfil.hasMany(Consentimentos, { foreignKey: "id_perfis" });
+//Consentimentos.belongsTo(Perfil, { foreignKey: "id_perfis" });
 
+Perfil.hasMany(Consentimentos, {
+  foreignKey: "id_perfis",
+  as: "consentimentos"
+});
+
+Consentimentos.belongsTo(Perfil, {
+  foreignKey: "id_perfis",
+  as: "perfil"
+});
 
 
 // EXPORTAÇÃO FINAL

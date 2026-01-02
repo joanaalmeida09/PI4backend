@@ -13,10 +13,13 @@ exports.listarConsentimentos = async (req, res) => {
     const consentimentos = await Consentimentos.findAll({
       include: [{
         model: Perfis,
-        attributes: ["id_perfis", "nome"]
+         as: 'perfil', 
+          attributes: ['nome']
       }],
       order: [["created_at", "DESC"]]
     });
+
+    res.set('Cache-Control', 'no-store');
 
     res.json(consentimentos);
 
