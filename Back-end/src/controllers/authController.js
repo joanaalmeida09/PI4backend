@@ -264,3 +264,48 @@ exports.resetPassword = async (req, res) => {
         return res.status(500).json({ message: "Erro ao resetar palavra-passe." });
     }
 };
+
+/**
+ * ALTERAR PASSWORD (AUTENTICADO)
+ * POST /auth/change-password
+ * Body: { palavra_passe_atual, nova_palavra_passe }
+ * Headers: Authorization: Bearer <token>
+ */
+exports.changePassword = async (req, res) => {
+    try {
+        const { palavra_passe_atual, nova_palavra_passe } = req.body;
+        const id_utilizadores = req.user.id_utilizadores; // Vem do middleware de autenticação
+
+        if (!palavra_passe_atual || !nova_palavra_passe) {
+            return res.status(400).json({ message: "Palavra-passe atual e nova palavra-passe são obrigatórias." });
+        }
+
+        const utilizador = await Utilizadores.findByPk(id_utilizadores);
+
+        if (!utilizador) {
+            return res.status(404).json({ message: "Utilizador não encontrado." });
+        }
+
+        // Verificar password atual
+        const match = await bcrypt.compare(palavra_passe_atual, utilizador.palavra_passe);
+        if (!match) {
+            return res.status(401).json({ message: "A palavra-passe atual está incorreta." });
+        }
+
+        // Hash da nova password
+        const passwordHash = await bcrypt.hash(nova_palavra_passe, 10);
+
+        // Atualizar password
+        await utilizador.update({
+            palavra_passe: passwordHash
+        });
+
+        return res.status(200).json({ 
+            message: "Palavra-passe alterada com sucesso." 
+        });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Erro ao alterar palavra-passe." });
+    }
+};
