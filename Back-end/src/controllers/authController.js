@@ -280,6 +280,10 @@ exports.changePassword = async (req, res) => {
             return res.status(400).json({ message: "Palavra-passe atual e nova palavra-passe são obrigatórias." });
         }
 
+        if (palavra_passe_atual === nova_palavra_passe) {
+            return res.status(400).json({ message: "A nova palavra-passe não pode ser igual à atual." });
+        }
+
         const utilizador = await Utilizadores.findByPk(id_utilizadores);
 
         if (!utilizador) {
