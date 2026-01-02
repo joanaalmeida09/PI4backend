@@ -24,7 +24,9 @@ async function startServer() {
 
         // Executar alterações manuais na tabela Perfis para aumentar os limites
         try {
-            console.log("A atualizar limites da tabela Perfis...");
+            console.log("A executar migrações de esquema...");
+            
+            // Perfis
             await sequelize.query(`ALTER TABLE perfis ALTER COLUMN nome TYPE VARCHAR(100);`);
             await sequelize.query(`ALTER TABLE perfis ALTER COLUMN profissao TYPE VARCHAR(100);`);
             await sequelize.query(`ALTER TABLE perfis ALTER COLUMN morada TYPE VARCHAR(100);`);
@@ -32,15 +34,15 @@ async function startServer() {
             await sequelize.query(`ALTER TABLE perfis ALTER COLUMN contacto_tel TYPE VARCHAR(20);`);
             await sequelize.query(`ALTER TABLE perfis ALTER COLUMN cod_postal TYPE VARCHAR(20);`);
             await sequelize.query(`ALTER TABLE perfis ALTER COLUMN nif TYPE VARCHAR(20);`);
-            console.log("Tabela Perfis atualizada com sucesso.");
-
-            // Atualizar tabela planos_tratamento para permitir id_medicos nulo
+            
+            // Planos de Tratamento - permitir id_medicos nulo
             console.log("A atualizar tabela planos_tratamento...");
             await sequelize.query(`ALTER TABLE planos_tratamento ALTER COLUMN id_medicos DROP NOT NULL;`);
-            console.log("Tabela planos_tratamento atualizada com sucesso.");
+            
+            console.log("Migrações executadas com sucesso.");
         } catch (sqlError) {
             // Ignorar erro se já estiver atualizado ou se der erro de SQL (para não parar o servidor)
-            console.log("Nota: Tentativa de alterar colunas falhou (provavelmente já estão atualizadas ou erro de permissão).", sqlError.message);
+            console.log("Nota sobre migrações: " + sqlError.message);
         }
         
         app.listen(port, () => {
