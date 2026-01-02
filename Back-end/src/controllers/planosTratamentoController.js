@@ -139,13 +139,9 @@ exports.atualizarPlano = async (req, res) => {
       return res.status(404).json({ message: "Plano não encontrado." });
     }
 
-    // Verificar se o médico logado é o dono do plano
-    const medico = await Medicos.findOne({
-      where: { id_utilizadores: req.user.id_utilizadores }
-    });
-
-    if (plano.id_medicos !== medico.id_medicos) {
-      return res.status(403).json({ message: "Sem permissão." });
+    // Verificar se o utilizador logado é o dono do plano
+    if (plano.id_utilizadores !== req.user.id_utilizadores) {
+      return res.status(403).json({ message: "Sem permissão para editar este plano." });
     }
 
     const dados = { nome_plano, observacoes, data_fim };
@@ -194,13 +190,9 @@ exports.eliminarPlano = async (req, res) => {
       return res.status(404).json({ message: "Plano não encontrado." });
     }
 
-    // Verificar se o médico logado é o dono do plano
-    const medico = await Medicos.findOne({
-      where: { id_utilizadores: req.user.id_utilizadores }
-    });
-
-    if (plano.id_medicos !== medico.id_medicos) {
-      return res.status(403).json({ message: "Sem permissão." });
+    // Verificar se o utilizador logado é o dono do plano
+    if (plano.id_utilizadores !== req.user.id_utilizadores) {
+      return res.status(403).json({ message: "Sem permissão para eliminar este plano." });
     }
 
     await plano.destroy();
