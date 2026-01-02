@@ -164,13 +164,8 @@ exports.adicionarPlanoTratamento = async (req, res) => {
         const { id_perfis } = req.params;
         const { nome_plano, observacoes } = req.body;
         
-        // Obter médico logado
-        const medico = await Medicos.findOne({ where: { id_utilizadores: req.user.id_utilizadores } });
-        
-        let id_medicos = null;
-        if (medico) {
-            id_medicos = medico.id_medicos;
-        }
+        // Usar ID do utilizador logado
+        const id_utilizadores = req.user.id_utilizadores;
 
         let ficheiro_url = null;
         if (req.files && req.files.length > 0) {
@@ -181,7 +176,7 @@ exports.adicionarPlanoTratamento = async (req, res) => {
 
         const plano = await PlanosTratamento.create({
             id_perfis,
-            id_medicos: medico.id_medicos,
+            id_utilizadores,
             nome_plano,
             observacoes,
             ficheiro_url,

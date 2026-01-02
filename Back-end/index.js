@@ -35,9 +35,15 @@ async function startServer() {
             await sequelize.query(`ALTER TABLE perfis ALTER COLUMN cod_postal TYPE VARCHAR(20);`);
             await sequelize.query(`ALTER TABLE perfis ALTER COLUMN nif TYPE VARCHAR(20);`);
             
-            // Planos de Tratamento - permitir id_medicos nulo
+            // Planos de Tratamento - substituir id_medicos por id_utilizadores
             console.log("A atualizar tabela planos_tratamento...");
-            await sequelize.query(`ALTER TABLE planos_tratamento ALTER COLUMN id_medicos DROP NOT NULL;`);
+            try {
+                await sequelize.query(`ALTER TABLE planos_tratamento DROP COLUMN IF EXISTS id_medicos;`);
+                await sequelize.query(`ALTER TABLE planos_tratamento ADD COLUMN IF NOT EXISTS id_utilizadores INTEGER;`);
+                console.log("Tabela planos_tratamento atualizada com sucesso (id_medicos -> id_utilizadores).");
+            } catch (e) {
+                console.log("Erro ao alterar planos_tratamento: " + e.message);
+            }
             
             console.log("Migrações executadas com sucesso.");
         } catch (sqlError) {

@@ -11,20 +11,20 @@ exports.criarPlano = async (req, res) => {
     const { id_perfis } = req.params;
     const { nome_plano, observacoes, data_fim } = req.body;
 
-    // Buscar ID do médico usando o ID do utilizador
-    const medico = await Medicos.findOne({
-      where: { id_utilizadores: req.user.id_utilizadores }
-    });
-
-    let id_medicos = null;
-    if (medico) {
-      id_medicos = medico.id_medicos;
-    }
-
+    // Usar diretamente o ID do utilizador logado (Gestor ou Médico)
+    const id_utilizadores = req.user.id_utilizadores;
+    
     const dados = { id_perfis, nome_plano, observacoes, data_fim };
 
     // Se houver ficheiro, faz upload ao Cloudinary
     if (req.file) {
+      if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+        console.error("Configuração do Cloudinary em falta.");
+        return res.status(500).json({ 
+          message: "Erro de configuração do servidor (Cloudinary)." 
+        });
+      }
+
       try {
         const fileUrl = await uploadFile(
           req.file.buffer,
@@ -35,14 +35,14 @@ exports.criarPlano = async (req, res) => {
       } catch (uploadError) {
         console.error("Erro ao fazer upload:", uploadError);
         return res.status(500).json({ 
-          message: "Erro ao fazer upload do ficheiro." 
+          message: "Erro ao fazer upload do ficheiro: " + uploadError.message 
         });
       }
     }
 
     const plano = await PlanosTratamento.create({
       ...dados,
-      id_medicos,
+      id_utilizadores,
       data_criacao: new Date()
     });
 
@@ -52,8 +52,12 @@ exports.criarPlano = async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Erro ao criar plano de tratamento." });
+    console.error("Erro ao criar plano de tratamento:", error);
+    res.status(500).json({ 
+      message: "Erro ao criar plano de tratamento.", 
+      error: error.message,
+      stack: error.stack 
+    });
   }
 };
 
@@ -84,19 +88,9 @@ exports.listarPlanosPaciente = async (req, res) => {
  */
 exports.listarPlanosMedico = async (req, res) => {
   try {
-    // Buscar ID do médico usando o ID do utilizador
-    const medico = await Medicos.findOne({
-      where: { id_utilizadores: req.user.id_utilizadores }
-    });
-
-    if (!medico) {
-      return res.status(403).json({
-        message: "Apenas médicos podem listar planos."
-      });
-    }
-
+    // Listar planos criados pelo utilizador logado
     const planos = await PlanosTratamento.findAll({
-      where: { id_medicos: medico.id_medicos },
+      where: { id_utilizadores: req.user.id_utilizadores },
       order: [["data_criacao", "DESC"]]
     });
 

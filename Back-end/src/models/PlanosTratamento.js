@@ -31,7 +31,7 @@ const PlanosTratamento = sequelize.define('PlanosTratamento', {
         type: DataTypes.INTEGER,
         allowNull: false
     },
-    id_medicos: {
+    id_utilizadores: {
         type: DataTypes.INTEGER,
         allowNull: true
     }
