@@ -169,10 +169,12 @@ exports.adicionarPlanoTratamento = async (req, res) => {
         const id_utilizadores = req.user.id_utilizadores;
 
         let ficheiro_url = null;
+        let nome_ficheiro = null;
         if (req.files && req.files.length > 0) {
             const file = req.files[0]; 
             const uploadResult = await uploadFile(file, 'planos_tratamento');
             ficheiro_url = uploadResult.secure_url;
+            nome_ficheiro = file.originalname;
         }
 
         const plano = await PlanosTratamento.create({
@@ -181,6 +183,7 @@ exports.adicionarPlanoTratamento = async (req, res) => {
             nome_plano,
             observacoes,
             ficheiro_url,
+            nome_ficheiro,
             data_criacao: new Date()
         });
 

@@ -19,6 +19,10 @@ const PlanosTratamento = sequelize.define('PlanosTratamento', {
         type: DataTypes.STRING,
         allowNull: true
     },
+    nome_ficheiro: {
+        type: DataTypes.STRING(255),
+        allowNull: true
+    },
     data_criacao: {
         type: DataTypes.DATE,
         allowNull: false
