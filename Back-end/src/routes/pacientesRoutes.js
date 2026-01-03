@@ -8,6 +8,7 @@ const { upload } = require("../middlewares/uploadMiddleware");
 const pacientesController = require("../controllers/pacientesController");
 
 router.get('/', autenticarToken, role(2), pacientesController.listarTodosPacientes);
+router.get('/:id_perfis', autenticarToken, role(2), pacientesController.obterPaciente);
 router.post("/criar", autenticarToken, role(2), pacientesController.criarPaciente);
 
 router.post('/:id_perfis/historico-dentario', autenticarToken, role(2), pacientesController.adicionarHistoricoDentario);

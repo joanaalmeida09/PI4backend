@@ -368,6 +368,30 @@ exports.pesquisarPacientes = async (req, res) => {
   }
 };
 
+// ================= OBTER PACIENTE =================
+exports.obterPaciente = async (req, res) => {
+  try {
+    const { id_perfis } = req.params;
+
+    const paciente = await Perfis.findByPk(id_perfis, {
+      include: [{
+        model: Utilizadores,
+        attributes: ["email"]
+      }]
+    });
+
+    if (!paciente) {
+      return res.status(404).json({ message: "Paciente não encontrado." });
+    }
+
+    res.json({ paciente });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao obter paciente." });
+  }
+};
+
 // ================= LISTAR TODOS =================
 exports.listarTodosPacientes = async (req, res) => {
   try {
