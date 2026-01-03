@@ -14,7 +14,8 @@ exports.listarConsentimentos = async (req, res) => {
       include: [{
         model: Perfis,
          as: 'perfil', 
-          attributes: ['nome']
+          attributes: ['nome'],
+          where: { ativo: true }
       }],
       order: [["created_at", "DESC"]]
     });
