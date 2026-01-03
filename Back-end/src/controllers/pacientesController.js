@@ -373,15 +373,24 @@ exports.obterPaciente = async (req, res) => {
   try {
     const { id_perfis } = req.params;
 
-    const paciente = await Perfis.findByPk(id_perfis, {
-      include: [{
-        model: Utilizadores,
-        attributes: ["email"]
-      }]
-    });
+    // Buscar perfil (raw: true para facilitar manipulação, mas findByPk retorna instance por padrão)
+    let paciente = await Perfis.findByPk(id_perfis);
 
     if (!paciente) {
       return res.status(404).json({ message: "Paciente não encontrado." });
+    }
+
+    // Converter para objeto simples
+    paciente = paciente.toJSON();
+
+    // Buscar utilizador manualmente para garantir o email
+    const utilizador = await Utilizadores.findByPk(paciente.id_utilizadores);
+    
+    // Adicionar dados do utilizador ao objeto paciente
+    if (utilizador) {
+      paciente.Utilizador = {
+        email: utilizador.email
+      };
     }
 
     res.json({ paciente });
