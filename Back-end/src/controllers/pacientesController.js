@@ -406,6 +406,7 @@ exports.listarTodosPacientes = async (req, res) => {
   try {
     const pacientes = await Perfis.findAll({
       attributes: ["id_perfis", "nome"],
+      where: { ativo: true },
       order: [["nome", "ASC"]]
     });
 
