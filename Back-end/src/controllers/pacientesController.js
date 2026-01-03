@@ -172,8 +172,12 @@ exports.adicionarPlanoTratamento = async (req, res) => {
         let nome_ficheiro = null;
         if (req.files && req.files.length > 0) {
             const file = req.files[0]; 
-            const uploadResult = await uploadFile(file, 'planos_tratamento');
-            ficheiro_url = uploadResult.secure_url;
+            const fileUrl = await uploadFile(
+                file.buffer, 
+                `plano-${id_perfis}-${Date.now()}`, 
+                'planos_tratamento'
+            );
+            ficheiro_url = fileUrl;
             nome_ficheiro = file.originalname;
         }
 
@@ -233,8 +237,12 @@ exports.adicionarExamesClinicos = async (req, res) => {
 
         if (req.files && req.files.length > 0) {
             const file = req.files[0];
-            const uploadResult = await uploadFile(file, 'exames_clinicos');
-            ficheiro_url = uploadResult.secure_url;
+            const fileUrl = await uploadFile(
+                file.buffer, 
+                `exame-${id_perfis}-${Date.now()}`, 
+                'exames_clinicos'
+            );
+            ficheiro_url = fileUrl;
             nome_ficheiro = file.originalname;
         }
 
