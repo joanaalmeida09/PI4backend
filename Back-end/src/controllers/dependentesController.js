@@ -82,9 +82,22 @@ exports.criarDependente = async (req, res) => {
     const username = nome.toLowerCase().replace(/\s+/g, '') + Math.random().toString(36).substr(2, 5);
     const password = crypto.randomBytes(8).toString('hex');
 
+    // Determinar email para login (deve ser único)
+    let emailLogin = email_responsavel || responsavel.email;
+    
+    // Verificar se o email já existe
+    const emailExiste = await Utilizadores.findOne({ where: { email: emailLogin } });
+    
+    if (emailExiste) {
+      // Se o email já existe, gerar um email único para login
+      const randomId = Math.random().toString(36).substr(2, 5);
+      const nomeLimpo = nome.toLowerCase().replace(/[^a-z0-9]/g, '');
+      emailLogin = `${nomeLimpo}.${randomId}@clinimolelos.pt`;
+    }
+
     // 2️⃣ Criar utilizador para o dependente
     const novoUtilizador = await Utilizadores.create({
-      email: email_responsavel || responsavel.email,
+      email: emailLogin,
       palavra_passe: password,
       id_tipo_utilizadores: 1  // Dependente é paciente (tipo 1)
     });
@@ -111,18 +124,19 @@ exports.criarDependente = async (req, res) => {
 
     // 4️⃣ Enviar email com credenciais
     try {
+      // Enviar sempre para o email de contacto (do responsável ou o fornecido)
       const emailDestino = email_responsavel || responsavel.email;
       const assunto = `Credenciais de Acesso - ${nome}`;
       const corpoEmail = `
         <h2>Bem-vindo à Clínica Dentária Clinimolelos</h2>
-        <p>Foi criada uma conta para ${nome} associada à sua conta.</p>
+        <p>Foi criada uma conta para dependente <strong>${nome}</strong> associada à sua conta.</p>
         <p><strong>Credenciais de Acesso:</strong></p>
         <ul>
-          <li><strong>Email:</strong> ${emailDestino}</li>
+          <li><strong>Email de Login:</strong> ${emailLogin}</li>
           <li><strong>Palavra-passe:</strong> ${password}</li>
         </ul>
         <p>Por favor, utilize estas credenciais para fazer login na aplicação móvel.</p>
-        <p><em>Nota: Recomendamos que altere a palavra-passe após o primeiro acesso.</em></p>
+        <p><em>Nota: O email de login foi gerado automaticamente porque o email de contacto já está em uso.</em></p>
       `;
 
       await sendMail({
