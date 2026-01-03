@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const Utilizadores = require('../models/Utilizadores');
 const Perfis = require('../models/Perfis');
+const Consentimentos = require('../models/Consentimentos');
 const { sendMail } = require('./controllerEmail');
 
 const jwtSecret = process.env.JWT_SECRET;
@@ -53,10 +54,20 @@ exports.login = async (req, res) => {
 
         const token = jwt.sign(payload, jwtSecret, { expiresIn: "1d" });
 
+        // Verificar estado do consentimento para pacientes
+        let consentimento_estado = null;
+        if (utilizador.id_tipo_utilizadores === 1 && perfil) {
+            const consentimento = await Consentimentos.findOne({
+                where: { id_perfis: perfil.id_perfis }
+            });
+            consentimento_estado = consentimento ? consentimento.estado : null;
+        }
+
         return res.json({
             message: "Login efetuado com sucesso.",
             token,
-            user: payload
+            user: payload,
+            consentimento_estado: consentimento_estado
         });
 
     } catch (err) {
