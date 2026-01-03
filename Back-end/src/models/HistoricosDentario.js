@@ -31,6 +31,10 @@ const HistoricoDentario = sequelize.define('HistoricoDentario', {
         type: DataTypes.STRING,
         allowNull: true
     },
+    ficheiro_nomes: {
+        type: DataTypes.STRING,
+        allowNull: true
+    },
     id_perfis: {
         type: DataTypes.INTEGER,
         allowNull: false

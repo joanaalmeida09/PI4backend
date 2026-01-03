@@ -55,6 +55,15 @@ async function startServer() {
             } catch (e) {
                 console.log("Erro ao alterar exames_clinicos: " + e.message);
             }
+
+            // Historicos Dentario - adicionar ficheiro_nomes
+            console.log("A atualizar tabela historicos_dentario...");
+            try {
+                await sequelize.query(`ALTER TABLE historicos_dentario ADD COLUMN IF NOT EXISTS ficheiro_nomes VARCHAR(255);`);
+                console.log("Tabela historicos_dentario atualizada com sucesso (ficheiro_nomes).");
+            } catch (e) {
+                console.log("Erro ao alterar historicos_dentario: " + e.message);
+            }
             
             console.log("Migrações executadas com sucesso.");
         } catch (sqlError) {
