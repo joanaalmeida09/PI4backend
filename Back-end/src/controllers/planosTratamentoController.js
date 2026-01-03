@@ -32,6 +32,7 @@ exports.criarPlano = async (req, res) => {
           "planos-tratamento"
         );
         dados.ficheiro_url = fileUrl;
+        dados.nome_ficheiro = req.file.originalname;
       } catch (uploadError) {
         console.error("Erro ao fazer upload:", uploadError);
         return res.status(500).json({ 
@@ -155,6 +156,7 @@ exports.atualizarPlano = async (req, res) => {
           "planos-tratamento"
         );
         dados.ficheiro_url = fileUrl;
+        dados.nome_ficheiro = req.file.originalname;
       } catch (uploadError) {
         console.error("Erro ao fazer upload:", uploadError);
         return res.status(500).json({ 
