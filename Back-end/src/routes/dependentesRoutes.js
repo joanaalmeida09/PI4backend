@@ -5,6 +5,9 @@ const { autenticarToken } = require('../middlewares/auth');
 const role = require('../middlewares/role');
 const dependentesController = require('../controllers/dependentesController');
 
+// Listar tipos de parentesco
+router.get('/tipos-parentesco', autenticarToken, dependentesController.listarTiposParentesco);
+
 // Listar dependentes de um paciente
 router.get('/:id_perfis', autenticarToken, dependentesController.listarDependentes);
 

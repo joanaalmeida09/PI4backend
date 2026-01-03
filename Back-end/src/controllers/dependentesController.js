@@ -5,6 +5,22 @@ const { sendMail } = require('./controllerEmail');
 const crypto = require('crypto');
 
 /**
+ * LISTAR TIPOS DE PARENTESCO
+ * GET /dependentes/tipos-parentesco
+ */
+exports.listarTiposParentesco = async (req, res) => {
+  try {
+    const tipos = await Parentesco.findAll({
+      order: [['id_parentesco', 'ASC']]
+    });
+    res.json(tipos);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Erro ao listar tipos de parentesco.' });
+  }
+};
+
+/**
  * LISTAR DEPENDENTES DE UM PACIENTE
  * GET /dependentes/:id_perfis
  */

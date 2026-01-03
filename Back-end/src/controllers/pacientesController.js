@@ -139,7 +139,7 @@ exports.criarPaciente = async (req, res) => {
 exports.adicionarHistoricoDentario = async (req, res) => {
     try {
         const { id_perfis } = req.params;
-        const { mot_consulta, cond_preexistentes, trat_ant, exp_anestesia, sensibilidade } = req.body;
+        const { mot_consulta, cond_preexistentes, trat_ant, exp_anestesia, sensibilidade, ficheiro_consentimento_url } = req.body;
 
         const historico = await HistoricoDentario.create({
             id_perfis,
@@ -148,6 +148,7 @@ exports.adicionarHistoricoDentario = async (req, res) => {
             trat_ant,
             exp_anestesia,
             sensibilidade,
+            ficheiro_consentimento_url,
             data: new Date()
         });
 
