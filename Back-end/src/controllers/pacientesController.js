@@ -417,16 +417,18 @@ exports.obterPaciente = async (req, res) => {
 exports.listarTodosPacientes = async (req, res) => {
   try {
     const pacientes = await Perfis.findAll({
-      where: { ativo: true },
+      where: { 
+        ativo: true 
+      },
       attributes: ["id_perfis", "nome"],
-      order: [["nome", "ASC"]]
+      order: [["id_perfis", "DESC"]]
     });
 
-    res.json({ pacientes });
+    return res.json({ pacientes });
 
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Erro ao listar pacientes." });
+    console.error("ERRO AO LISTAR PACIENTES:", error.message);
+    res.status(500).json({ message: "Erro ao listar pacientes.", error: error.message });
   }
 };
 
