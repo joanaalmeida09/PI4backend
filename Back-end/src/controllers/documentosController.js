@@ -4,6 +4,7 @@ const Notificacoes = require('../models/Notificacoes');
 const Perfis = require('../models/Perfis');
 const Utilizadores = require('../models/Utilizadores');
 const cloudinary = require('cloudinary').v2;
+const { uploadFile } = require('../services/cloudinaryService');
 
 // config cloudinary
 cloudinary.config({
@@ -33,27 +34,14 @@ exports.criarDeclaracao = async (req, res) => {
     }
 
     // 3️⃣ upload para cloudinary
-    const uploadResult = await new Promise((resolve, reject) => {
-      const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          resource_type: 'raw',      // IMPORTANTE para PDFs
-          folder: 'documentos',
-          access_mode: 'public'
-        },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        }
-      );
-
-      uploadStream.end(req.file.buffer);
-    });
+    const fileName = `declaracao-${id_consultas}-${Date.now()}`;
+    const fileUrl = await uploadFile(req.file.buffer, fileName, 'documentos');
 
     // 4️⃣ criar documento na BD
     const documento = await Documentos.create({
       titulo: `Declaração - Consulta ${id_consultas}`,
       id_tipo_documentos,
-      url: uploadResult.secure_url,
+      url: fileUrl,
       id_consultas
     });
 
@@ -98,26 +86,9 @@ exports.atualizarDocumento = async (req, res) => {
 
     // se vier novo ficheiro, substitui no cloudinary
     if (req.file) {
-      await cloudinary.uploader.destroy(documento.cloud_id);
-
-      const uploadResult = await new Promise((resolve, reject) => {
-        const uploadStream = cloudinary.uploader.upload_stream(
-          {
-            resource_type: 'raw',
-            folder: 'documentos',
-            access_mode: 'public'
-          },
-          (error, result) => {
-            if (error) reject(error);
-            else resolve(result);
-          }
-        );
-
-        uploadStream.end(req.file.buffer);
-      });
-
-      documento.caminho_ficheiro = uploadResult.secure_url;
-      documento.cloud_id = uploadResult.public_id;
+      const fileName = `documento-update-${id_documentos}-${Date.now()}`;
+      const fileUrl = await uploadFile(req.file.buffer, fileName, 'documentos');
+      documento.url = fileUrl;
     }
 
     documento.observacoes = observacoes || documento.observacoes;
