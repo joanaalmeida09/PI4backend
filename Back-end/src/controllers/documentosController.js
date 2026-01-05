@@ -155,6 +155,30 @@ exports.listarDocumentosPorConsulta = async (req, res) => {
 };
 
 /**
+ * LISTAR DOCUMENTOS DE UM PACIENTE (TODAS AS CONSULTAS)
+ */
+exports.listarDocumentosPorPaciente = async (req, res) => {
+  try {
+    const { id_perfis } = req.params;
+
+    const documentos = await Documentos.findAll({
+      include: [{
+        model: Consultas,
+        where: { id_perfis },
+        attributes: ['data_consulta']
+      }],
+      order: [[Consultas, 'data_consulta', 'DESC']]
+    });
+
+    return res.json({ documentos });
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Erro ao listar documentos do paciente.' });
+  }
+};
+
+/**
  * APAGAR DOCUMENTO
  */
 exports.apagarDocumento = async (req, res) => {

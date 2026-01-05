@@ -16,6 +16,9 @@ router.get('/paciente', autenticarToken, role(1), consultasController.listarCons
 // Gestor vê tudo
 router.get('/todas', autenticarToken, role(2), consultasController.listarTodasConsultas);
 
+// Gestor vê consultas de um paciente específico
+router.get('/paciente/:id_perfis', autenticarToken, role(2), consultasController.listarConsultasPorPacienteGestor);
+
 // Gestor cria / edita / cancela
 router.post('/criar', autenticarToken, role(2), consultasController.criarConsulta);
 router.put('/editar/:id_consultas', autenticarToken, role(2), consultasController.editarConsulta);
@@ -40,6 +43,15 @@ router.get(
   role(1),
   documentosController.listarDocumentosPorConsulta
 );
+
+// Listar documentos do paciente (todas as consultas)
+router.get(
+  '/paciente/:id_perfis/documentos',
+  autenticarToken,
+  role(2),
+  documentosController.listarDocumentosPorPaciente
+);
+
 router.put(
   '/documentos/:id_documentos',
   autenticarToken,

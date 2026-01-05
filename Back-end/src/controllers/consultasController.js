@@ -7,6 +7,7 @@ const DiasBloqueados = require("../models/diasBloqueados");
 const HorariosPontuais = require("../models/horariosPontuais");
 const TipoConsultas = require("../models/TipoConsultas");
 const TipoMarcacao = require("../models/TipoMarcacao");
+const Documentos = require('../models/Documentos');
 const { Op } = require("sequelize");
 
 
@@ -193,6 +194,37 @@ exports.listarConsultasPaciente = async (req, res) => {
         const consultas = await Consultas.findAll({
             where: { id_perfis: id_perfil },
             order: [['data_consulta', 'ASC'], ['horario_inicio', 'ASC']]
+        });
+
+        res.json({ consultas });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erro ao listar consultas do paciente." });
+    }
+};
+
+exports.listarConsultasPorPacienteGestor = async (req, res) => {
+    try {
+        const { id_perfis } = req.params;
+
+        const consultas = await Consultas.findAll({
+            where: { id_perfis },
+            include: [
+                {
+                    model: Medicos,
+                    attributes: ['nome_med']
+                },
+                {
+                    model: TipoConsultas,
+                    attributes: ['designacao']
+                },
+                {
+                    model: require('../models/Documentos'),
+                    attributes: ['id_documentos', 'titulo', 'url', 'id_tipo_documentos']
+                }
+            ],
+            order: [['data_consulta', 'DESC'], ['horario_inicio', 'DESC']]
         });
 
         res.json({ consultas });
