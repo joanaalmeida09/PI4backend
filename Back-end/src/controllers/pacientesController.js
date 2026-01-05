@@ -2,17 +2,16 @@ const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const { Op } = require("sequelize");
 
-const { 
-  Utilizadores, 
-  Perfis, 
-  Consentimentos, 
-  HistoricosDentario: HistoricoDentario, 
-  PlanosTratamento, 
-  HistoricosMedicos: HistoricoMedico, 
-  ExamesClinico: ExamesClinicos, 
-  HabitosEstilosVida, 
-  Medicos 
-} = require("../models");
+// Importar modelos diretamente para evitar erros de undefined (circular dependencies)
+const Utilizadores = require("../models/Utilizadores");
+const Perfis = require("../models/Perfis");
+const Consentimentos = require("../models/Consentimentos");
+const HistoricoDentario = require("../models/HistoricosDentario");
+const PlanosTratamento = require("../models/PlanosTratamento");
+const HistoricoMedico = require("../models/HistoricosMedicos");
+const ExamesClinicos = require("../models/ExamesClinico");
+const HabitosEstilosVida = require("../models/HabitosEstilosVida");
+const Medicos = require("../models/Medicos");
 
 const { uploadFile } = require("../services/cloudinaryService");
 const { sendMail } = require("./controllerEmail");
@@ -424,7 +423,7 @@ exports.listarTodosPacientes = async (req, res) => {
       order: [["id_perfis", "DESC"]]
     });
 
-    return res.json({ pacientes });
+    return res.json(pacientes);
 
   } catch (error) {
     console.error("ERRO AO LISTAR PACIENTES:", error.message);

@@ -28,6 +28,9 @@ const TipoDocumento = require("./TipoDocumentos");
 const Notificacao = require("./Notificacoes");
 const TipoNotificacao = require("./TipoNotificacoes");
 
+const PlanosTratamento = require("./PlanosTratamento");
+const ExamesClinico = require("./ExamesClinico");
+
 
 // UTILIZADORES & PERFILES
 
@@ -151,5 +154,8 @@ module.exports = {
     TipoDocumento,
 
     Notificacao,
-    TipoNotificacao
+    TipoNotificacao,
+
+    PlanosTratamento,
+    ExamesClinico
 };
