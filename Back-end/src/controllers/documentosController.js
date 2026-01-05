@@ -114,7 +114,7 @@ exports.listarDocumentosPorConsulta = async (req, res) => {
 
     const documentos = await Documentos.findAll({
       where: { id_consultas },
-      order: [['createdAt', 'DESC']]
+      order: [['id_documentos', 'DESC']]
     });
 
     return res.json({ documentos });
@@ -155,19 +155,30 @@ exports.listarDocumentosPorPaciente = async (req, res) => {
 exports.apagarDocumento = async (req, res) => {
   try {
     const { id_documentos } = req.params;
+    console.log("A tentar apagar documento ID:", id_documentos);
 
     const documento = await Documentos.findByPk(id_documentos);
     if (!documento) {
+      console.log("Documento não encontrado na BD.");
       return res.status(404).json({ message: 'Documento não encontrado.' });
     }
 
-    await cloudinary.uploader.destroy(documento.cloud_id);
+    // Se tiver cloud_id, apaga do cloudinary
+    if (documento.cloud_id) {
+      try {
+        await cloudinary.uploader.destroy(documento.cloud_id);
+      } catch (cErr) {
+        console.error("Erro ao apagar no Cloudinary:", cErr);
+      }
+    }
+
     await documento.destroy();
+    console.log("Documento apagado com sucesso.");
 
     return res.json({ message: 'Documento removido com sucesso.' });
 
   } catch (error) {
-    console.error(error);
+    console.error("Erro ao apagar documento:", error);
     return res.status(500).json({ message: 'Erro ao remover documento.' });
   }
 };
