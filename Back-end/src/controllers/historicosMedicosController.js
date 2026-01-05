@@ -5,7 +5,8 @@ exports.obterHistoricoMedico = async (req, res) => {
     const { id_perfis } = req.params;
 
     const historico = await HistoricoMedico.findOne({
-      where: { id_perfis }
+      where: { id_perfis },
+      order: [['id_historicos_medicos', 'DESC']]
     });
 
     return res.json(historico);

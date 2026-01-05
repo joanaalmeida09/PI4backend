@@ -6,7 +6,8 @@ exports.obterHistoricoDentario = async (req, res) => {
     const { id_perfis } = req.params;
 
     const historico = await HistoricoDentario.findOne({
-      where: { id_perfis }
+      where: { id_perfis },
+      order: [['id_historicos_dentario', 'DESC']] // Garantir que trazemos o mais recente se houver duplicados
     });
 
     // se não existir, devolvemos null (frontend trata)

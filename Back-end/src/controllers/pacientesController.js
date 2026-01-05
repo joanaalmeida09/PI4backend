@@ -139,8 +139,26 @@ exports.criarPaciente = async (req, res) => {
 exports.adicionarHistoricoDentario = async (req, res) => {
     try {
         const { id_perfis } = req.params;
-        const { mot_consulta, cond_preexistentes, trat_ant, exp_anestesia, sensibilidade, ficheiro_consentimento_url } = req.body;
+        const { mot_consulta, cond_preexistentes, trat_ant, exp_anestesia, sensibilidade, ficheiro_consentimento_url, ficheiro_nomes } = req.body;
 
+        // Procurar se já existe um histórico para este perfil
+        const historicoExistente = await HistoricoDentario.findOne({ where: { id_perfis } });
+
+        if (historicoExistente) {
+            // Atualizar o existente
+            await historicoExistente.update({
+                mot_consulta,
+                cond_preexistentes,
+                trat_ant,
+                exp_anestesia,
+                sensibilidade,
+                ficheiro_consentimento_url,
+                ficheiro_nomes
+            });
+            return res.json({ message: "Histórico dentário atualizado.", historico: historicoExistente });
+        }
+
+        // Criar novo se não existir
         const historico = await HistoricoDentario.create({
             id_perfis,
             mot_consulta,
@@ -149,13 +167,14 @@ exports.adicionarHistoricoDentario = async (req, res) => {
             exp_anestesia,
             sensibilidade,
             ficheiro_consentimento_url,
+            ficheiro_nomes,
             data: new Date()
         });
 
         res.status(201).json({ message: "Histórico dentário adicionado.", historico });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: "Erro ao adicionar histórico dentário." });
+        res.status(500).json({ message: "Erro ao adicionar/atualizar histórico dentário." });
     }
 };
 
@@ -204,6 +223,20 @@ exports.adicionarHistoricoMedico = async (req, res) => {
         const { id_perfis } = req.params;
         const { condicoes_saude, medicamentos, alergias, cirurgias_ant, internamentos, gravidez } = req.body;
 
+        const historicoExistente = await HistoricoMedico.findOne({ where: { id_perfis } });
+
+        if (historicoExistente) {
+            await historicoExistente.update({
+                condicoes_saude,
+                medicamentos,
+                alergias,
+                cirurgias_ant,
+                internamentos,
+                gravidez: gravidez === 'true' || gravidez === true
+            });
+            return res.json({ message: "Histórico médico atualizado.", historico: historicoExistente });
+        }
+
         const historico = await HistoricoMedico.create({
             id_perfis,
             condicoes_saude,
@@ -218,7 +251,7 @@ exports.adicionarHistoricoMedico = async (req, res) => {
         res.status(201).json({ message: "Histórico médico adicionado.", historico });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: "Erro ao adicionar histórico médico." });
+        res.status(500).json({ message: "Erro ao adicionar/atualizar histórico médico." });
     }
 };
 
@@ -268,6 +301,19 @@ exports.adicionarHabitos = async (req, res) => {
         const { id_perfis } = req.params;
         const { higiene_oral, alimentacao, consumo_substancias, bruxismo, ativ_desportiva } = req.body;
 
+        const habitosExistentes = await HabitosEstilosVida.findOne({ where: { id_perfis } });
+
+        if (habitosExistentes) {
+            await habitosExistentes.update({
+                higiene_oral,
+                alimentacao,
+                consumo_substancias,
+                bruxismo,
+                ativ_desportiva
+            });
+            return res.json({ message: "Hábitos atualizados.", habitos: habitosExistentes });
+        }
+
         const habitos = await HabitosEstilosVida.create({
             id_perfis,
             higiene_oral,
@@ -281,7 +327,7 @@ exports.adicionarHabitos = async (req, res) => {
         res.status(201).json({ message: "Hábitos adicionados.", habitos });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: "Erro ao adicionar hábitos." });
+        res.status(500).json({ message: "Erro ao adicionar/atualizar hábitos." });
     }
 };
 

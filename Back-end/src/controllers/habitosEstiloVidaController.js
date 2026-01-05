@@ -5,7 +5,8 @@ exports.obterHabitos = async (req, res) => {
     const { id_perfis } = req.params;
 
     const habitos = await HabitosEstiloVida.findOne({
-      where: { id_perfis }
+      where: { id_perfis },
+      order: [['id_habitos_estilos_vida', 'DESC']]
     });
 
     return res.json(habitos);
