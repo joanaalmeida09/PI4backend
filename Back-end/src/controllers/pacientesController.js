@@ -2,15 +2,18 @@ const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const { Op } = require("sequelize");
 
-const Utilizadores = require("../models/Utilizadores");
-const Perfis = require("../models/Perfis");
-const Consentimentos = require("../models/Consentimentos");
-const HistoricoDentario = require("../models/HistoricosDentario");
-const PlanosTratamento = require("../models/PlanosTratamento");
-const HistoricoMedico = require("../models/HistoricosMedicos");
-const ExamesClinicos = require("../models/ExamesClinico");
-const HabitosEstilosVida = require("../models/HabitosEstilosVida");
-const Medicos = require("../models/Medicos");
+const { 
+  Utilizadores, 
+  Perfis, 
+  Consentimentos, 
+  HistoricosDentario: HistoricoDentario, 
+  PlanosTratamento, 
+  HistoricosMedicos: HistoricoMedico, 
+  ExamesClinico: ExamesClinicos, 
+  HabitosEstilosVida, 
+  Medicos 
+} = require("../models");
+
 const { uploadFile } = require("../services/cloudinaryService");
 const { sendMail } = require("./controllerEmail");
 
@@ -106,13 +109,11 @@ exports.criarPaciente = async (req, res) => {
       estado: "em_falta"
     });
 
-    // 👉 RESPONDE LOGO AO CLIENTE
     res.status(201).json({
       message: "Paciente criado com sucesso. Credenciais enviadas por email.",
       id_perfis: perfil.id_perfis
     });
 
-    // 👉 EMAIL EM BACKGROUND (não bloqueia)
     sendMail({
       to: email,
       subject: "Acesso à Clinimolelos",
@@ -416,13 +417,8 @@ exports.obterPaciente = async (req, res) => {
 exports.listarTodosPacientes = async (req, res) => {
   try {
     const pacientes = await Perfis.findAll({
-      attributes: ["id_perfis", "nome"],
-      include: [{
-        model: Utilizadores,
-        where: { id_tipo_utilizadores: 1 }, // Filtra apenas pacientes
-        attributes: []
-      }],
       where: { ativo: true },
+      attributes: ["id_perfis", "nome"],
       order: [["nome", "ASC"]]
     });
 
