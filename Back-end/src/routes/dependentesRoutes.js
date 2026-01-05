@@ -20,4 +20,7 @@ router.get('/perfil/:id_dependentes', autenticarToken, dependentesController.obt
 // Eliminar dependente
 router.delete('/:id_dependentes', autenticarToken, dependentesController.eliminarDependente);
 
+// Atualizar dependente
+router.put('/dependente/:id_perfis', autenticarToken, dependentesController.atualizarDependente);
+
 module.exports = router;

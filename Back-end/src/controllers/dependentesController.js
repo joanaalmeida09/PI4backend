@@ -190,6 +190,61 @@ exports.obterDependente = async (req, res) => {
 };
 
 /**
+ * ATUALIZAR DEPENDENTE
+ * PUT /dependentes/dependente/:id_perfis
+ */
+exports.atualizarDependente = async (req, res) => {
+  try {
+    const { id_perfis } = req.params;
+    const {
+      nome,
+      data_nasc,
+      contacto_tel,
+      id_estado_civil,
+      n_utente,
+      id_genero,
+      profissao,
+      nif,
+      morada,
+      cod_postal,
+      id_subsistemas_saude,
+      id_parentesco,
+      alcunhas
+    } = req.body;
+
+    const dependente = await Perfis.findByPk(id_perfis);
+    if (!dependente) {
+      return res.status(404).json({ message: 'Dependente não encontrado.' });
+    }
+
+    await dependente.update({
+      nome,
+      data_nasc,
+      contacto_tel,
+      id_estado_civil,
+      n_utente,
+      id_genero,
+      profissao,
+      nif,
+      morada,
+      cod_postal,
+      id_subsistemas_saude,
+      id_parentesco,
+      alcunhas
+    });
+
+    res.json({
+      message: 'Dependente atualizado com sucesso.',
+      dependente
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Erro ao atualizar dependente.' });
+  }
+};
+
+/**
  * ELIMINAR DEPENDENTE
  * DELETE /dependentes/:id_dependentes
  */
