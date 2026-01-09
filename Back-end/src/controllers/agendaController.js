@@ -2,6 +2,8 @@ const Consultas = require("../models/Consultas");
 const DiasBloqueados = require("../models/diasBloqueados");
 const HorariosPontuais = require("../models/horariosPontuais");
 const Medicos = require("../models/Medicos");
+const Perfis = require("../models/Perfis");
+const TipoConsultas = require("../models/TipoConsultas");
 const { Op } = require("sequelize");
 
 /**
@@ -90,6 +92,20 @@ exports.agendaSemanal = async (req, res) => {
 
     const consultas = await Consultas.findAll({
       where,
+      include: [
+        {
+          model: Medicos,
+          attributes: ['nome_med']
+        },
+        {
+          model: Perfis,
+          attributes: ['nome']
+        },
+        {
+          model: TipoConsultas,
+          attributes: ['designacao']
+        }
+      ],
       order: [["data_consulta", "ASC"], ["horario_inicio", "ASC"]]
     });
 
@@ -118,6 +134,20 @@ exports.consultasPorDia = async (req, res) => {
 
     const consultas = await Consultas.findAll({
       where,
+      include: [
+        {
+          model: Medicos,
+          attributes: ['nome_med']
+        },
+        {
+          model: Perfis,
+          attributes: ['nome']
+        },
+        {
+          model: TipoConsultas,
+          attributes: ['designacao']
+        }
+      ],
       order: [["horario_inicio", "ASC"]]
     });
 

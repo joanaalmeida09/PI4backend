@@ -193,6 +193,16 @@ exports.listarConsultasPaciente = async (req, res) => {
 
         const consultas = await Consultas.findAll({
             where: { id_perfis: id_perfil },
+            include: [
+                {
+                    model: Medicos,
+                    attributes: ['nome_med']
+                },
+                {
+                    model: TipoConsultas,
+                    attributes: ['designacao']
+                }
+            ],
             order: [['data_consulta', 'ASC'], ['horario_inicio', 'ASC']]
         });
 
@@ -243,6 +253,20 @@ exports.listarTodasConsultas = async (req, res) => {
         }
 
         const consultas = await Consultas.findAll({
+            include: [
+                {
+                    model: Medicos,
+                    attributes: ['nome_med']
+                },
+                {
+                    model: Perfis,
+                    attributes: ['nome']
+                },
+                {
+                    model: TipoConsultas,
+                    attributes: ['designacao']
+                }
+            ],
             order: [['data_consulta', 'ASC'], ['horario_inicio', 'ASC']]
         });
 
@@ -266,6 +290,16 @@ exports.listarConsultasPorMedico = async (req, res) => {
 
         const consultas = await Consultas.findAll({
             where: { id_medicos },
+            include: [
+                {
+                    model: Perfis,
+                    attributes: ['nome']
+                },
+                {
+                    model: TipoConsultas,
+                    attributes: ['designacao']
+                }
+            ],
             order: [['data_consulta', 'ASC'], ['horario_inicio', 'ASC']]
         });
 
