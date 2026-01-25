@@ -59,7 +59,7 @@ exports.criarConsentimento = async (req, res) => {
       id_perfis,
       estado: "em_falta",
       ficheiro_assinado: null,
-      assinado_em: null
+      data_assinatura: null
     });
 
     // Enviar email ao paciente com link para consentir
@@ -119,7 +119,7 @@ exports.assinarConsentimento = async (req, res) => {
 
     await consentimento.update({
       estado: "assinado",
-      assinado_em: new Date()
+      data_assinatura: new Date()
     });
 
     res.json({ 
@@ -232,7 +232,7 @@ exports.verDocumento = async (req, res) => {
 
     res.json({
       ficheiro_url: consentimento.ficheiro_assinado,
-      data_assinado: consentimento.assinado_em
+      data_assinado: consentimento.data_assinatura
     });
 
   } catch (error) {
