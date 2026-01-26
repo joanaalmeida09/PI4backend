@@ -16,7 +16,7 @@ router.post('/:id_perfis', autenticarToken, consentimentosController.criarConsen
 router.put('/:id_perfis/assinar', consentimentosController.assinarConsentimento);
 
 // Download do modelo de consentimento
-router.get('/:id_perfis/modelo', autenticarToken, consentimentosController.downloadModelo);
+router.get('/modelo', autenticarToken, consentimentosController.downloadModelo);
 
 // Ver documento assinado
 router.get('/:id_perfis/documento', autenticarToken, consentimentosController.verDocumento);
