@@ -18,6 +18,9 @@ router.put('/:id_perfis/assinar', consentimentosController.assinarConsentimento)
 // Download do modelo de consentimento
 router.get('/modelo', autenticarToken, consentimentosController.downloadModelo);
 
+// Carregar ficheiro assinado (Backoffice)
+router.put('/:id_perfis/upload', autenticarToken, upload.single('ficheiro'), consentimentosController.carregarFicheiroAssinado);
+
 // Ver documento assinado
 router.get('/:id_perfis/documento', autenticarToken, consentimentosController.verDocumento);
 
