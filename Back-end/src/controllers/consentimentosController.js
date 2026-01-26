@@ -194,8 +194,8 @@ exports.carregarFicheiroAssinado = async (req, res) => {
  */
 exports.downloadModelo = async (req, res) => {
   try {
-    // URL do teu PDF que submeteres para o Cloudinary
-    const modeloURL = "https://res.cloudinary.com/o-teu-cloud/raw/upload/v1/consentimentos/modelo_consentimento_clinica.pdf";
+    // URL do teu PDF no Cloudinary
+    const modeloURL = "https://res.cloudinary.com/dbf6vn0ms/image/upload/v1/Modelo_Consentimento_zeibnc.pdf";
     
     res.json({
       message: "Modelo disponível para download",
