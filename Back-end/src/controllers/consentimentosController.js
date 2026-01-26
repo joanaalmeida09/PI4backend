@@ -190,23 +190,21 @@ exports.carregarFicheiroAssinado = async (req, res) => {
 
 /**
  * DOWNLOAD DO MODELO DE CONSENTIMENTO
- * GET /consentimentos/:id_perfis/modelo
+ * GET /consentimentos/modelo
  */
 exports.downloadModelo = async (req, res) => {
   try {
-    // Link para download do modelo (pode ser um URL externo ou gerar um PDF)
-    // Por enquanto, retorna um JSON com o link
-    const modeloURL = "https://res.cloudinary.com/seu-cloud/raw/upload/modelo_consentimento.pdf";
+    // URL do teu PDF que submeteres para o Cloudinary
+    const modeloURL = "https://res.cloudinary.com/o-teu-cloud/raw/upload/v1/consentimentos/modelo_consentimento_clinica.pdf";
     
     res.json({
       message: "Modelo disponível para download",
-      modelo_url: modeloURL,
-      instrucoes: "1. Faça download do modelo\n2. Imprima e assine\n3. Escaneie e faça upload"
+      modelo_url: modeloURL
     });
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Erro ao gerar modelo." });
+    res.status(500).json({ message: "Erro ao obter modelo." });
   }
 };
 
