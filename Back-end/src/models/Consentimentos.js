@@ -19,7 +19,7 @@ const Consentimentos = sequelize.define('Consentimentos', {
     },
 
     ficheiro_assinado: {
-        type: DataTypes.STRING(200),
+        type: DataTypes.TEXT,
         allowNull: true
     },
 
@@ -29,7 +29,9 @@ const Consentimentos = sequelize.define('Consentimentos', {
     },
 }, {
     tableName: 'consentimentos',
-    timestamps: false
+    timestamps: true,
+    createdAt: 'created_at',
+    updatedAt: 'updated_at'
 });
 
 module.exports = Consentimentos;

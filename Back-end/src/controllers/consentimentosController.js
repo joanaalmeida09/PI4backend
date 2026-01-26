@@ -138,7 +138,7 @@ exports.assinarConsentimento = async (req, res) => {
  * UPLOAD DE FICHEIRO ASSINADO
  * PUT /consentimentos/:id_perfis/upload
  */
-exports.uploadFicheiro = async (req, res) => {
+exports.carregarFicheiroAssinado = async (req, res) => {
   try {
     const { id_perfis } = req.params;
 
