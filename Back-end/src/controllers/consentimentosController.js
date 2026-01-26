@@ -194,8 +194,9 @@ exports.carregarFicheiroAssinado = async (req, res) => {
  */
 exports.downloadModelo = async (req, res) => {
   try {
-    // URL do teu PDF no Cloudinary - formato image em vez de raw
-    const modeloURL = "https://res.cloudinary.com/dbf6vn0ms/image/upload/Modelo_Consentimento_zeibnc.pdf";
+    // URL do modelo no próprio servidor
+    const baseURL = process.env.BASE_URL || 'https://pi4backend-web-service.onrender.com';
+    const modeloURL = `${baseURL}/Modelo_Consentimento_zeibnc.pdf`;
     
     res.json({
       message: "Modelo disponível para download",

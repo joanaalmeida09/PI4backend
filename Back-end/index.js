@@ -12,6 +12,9 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors());
 
+// Servir ficheiros estáticos da pasta public
+app.use(express.static('public'));
+
 app.use('/', routes);
 
 async function startServer() {
