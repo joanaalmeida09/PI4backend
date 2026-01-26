@@ -196,7 +196,7 @@ exports.downloadModelo = async (req, res) => {
   try {
     // URL do modelo no próprio servidor
     const baseURL = process.env.BASE_URL || 'https://pi4backend-web-service.onrender.com';
-    const modeloURL = `${baseURL}/Modelo_Consentimento_zeibnc.pdf`;
+    const modeloURL = `${baseURL}/Modelo_Consentimento.pdf`;
     
     res.json({
       message: "Modelo disponível para download",
