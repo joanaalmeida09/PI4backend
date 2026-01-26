@@ -24,7 +24,4 @@ router.put('/:id_perfis/upload', autenticarToken, upload.single('ficheiro'), con
 // Ver documento assinado
 router.get('/:id_perfis/documento', autenticarToken, consentimentosController.verDocumento);
 
-// Upload de ficheiro assinado
-router.put('/:id_perfis/upload', autenticarToken, upload.single('ficheiro'), consentimentosController.uploadFicheiro);
-
 module.exports = router;
