@@ -189,27 +189,6 @@ exports.carregarFicheiroAssinado = async (req, res) => {
 };
 
 /**
- * DOWNLOAD DO MODELO DE CONSENTIMENTO
- * GET /consentimentos/modelo
- */
-exports.downloadModelo = async (req, res) => {
-  try {
-    // URL do modelo no próprio servidor
-    const baseURL = process.env.BASE_URL || 'https://pi4backend-web-service.onrender.com';
-    const modeloURL = `${baseURL}/Modelo_Consentimento.pdf`;
-    
-    res.json({
-      message: "Modelo disponível para download",
-      modelo_url: modeloURL
-    });
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Erro ao obter modelo." });
-  }
-};
-
-/**
  * VER DOCUMENTO ASSINADO
  * GET /consentimentos/:id_perfis/documento
  */
