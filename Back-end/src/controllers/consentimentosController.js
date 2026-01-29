@@ -53,6 +53,33 @@ async function notificarGestores(descricao, designacao, id_tipo_notificacoes, re
   }
 }
 
+// ================= HELPER: ENVIAR NOTIFICAÇÃO PARA PACIENTE =================
+async function notificarPaciente(id_perfis, descricao, designacao, id_tipo_notificacoes) {
+  try {
+    console.log('🔔 Iniciando notificação para paciente...');
+    
+    // Buscar utilizador do paciente
+    const perfil = await Perfis.findByPk(id_perfis);
+    if (!perfil || !perfil.id_utilizadores) {
+      console.log('❌ Perfil ou utilizador não encontrado');
+      return;
+    }
+
+    // Criar notificação para o paciente
+    await Notificacoes.create({
+      descricao,
+      designacao,
+      id_utilizadores: perfil.id_utilizadores,
+      id_tipo_notificacoes,
+      lida: false
+    });
+
+    console.log(`✓ Notificação enviada para paciente (id_utilizadores: ${perfil.id_utilizadores})`);
+  } catch (error) {
+    console.error("❌ Erro ao enviar notificação para paciente:", error);
+  }
+}
+
 /**
  * LISTAR CONSENTIMENTOS (gestor)
  * GET /consentimentos
@@ -229,6 +256,14 @@ exports.carregarFicheiroAssinado = async (req, res) => {
         "Consentimento Assinado",
         10, // ID do tipo de notificação para upload de consentimento
         req
+      );
+
+      // Enviar notificação para o paciente
+      await notificarPaciente(
+        id_perfis,
+        `O seu consentimento assinado foi carregado com sucesso`,
+        "Consentimento Carregado",
+        10 // ID do tipo de notificação
       );
 
       res.json({

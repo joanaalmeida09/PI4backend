@@ -68,6 +68,33 @@ async function notificarGestores(descricao, designacao, id_tipo_notificacoes, re
   }
 }
 
+// ================= HELPER: ENVIAR NOTIFICAÇÃO PARA PACIENTE =================
+async function notificarPaciente(id_perfis, descricao, designacao, id_tipo_notificacoes) {
+  try {
+    console.log('🔔 Iniciando notificação para paciente...');
+    
+    // Buscar utilizador do paciente
+    const perfil = await Perfis.findByPk(id_perfis);
+    if (!perfil || !perfil.id_utilizadores) {
+      console.log('❌ Perfil ou utilizador não encontrado');
+      return;
+    }
+
+    // Criar notificação para o paciente
+    await Notificacoes.create({
+      descricao,
+      designacao,
+      id_utilizadores: perfil.id_utilizadores,
+      id_tipo_notificacoes,
+      lida: false
+    });
+
+    console.log(`✓ Notificação enviada para paciente (id_utilizadores: ${perfil.id_utilizadores})`);
+  } catch (error) {
+    console.error("❌ Erro ao enviar notificação para paciente:", error);
+  }
+}
+
 // ================= EMAIL (DESLIGADO) =================
 const emailHTML = ({ email, password }) => `
 <div style="background:#f6f6f6; padding:30px; font-family:Arial">
@@ -450,6 +477,14 @@ exports.editarPerfilCompleto = async (req, res) => {
       "Paciente Editado",
       8, // ID do tipo de notificação para edição de paciente
       req
+    );
+
+    // Enviar notificação para o paciente
+    await notificarPaciente(
+      id_perfis,
+      `O seu perfil foi atualizado`,
+      "Perfil Atualizado",
+      8 // ID do tipo de notificação
     );
 
     res.json({
