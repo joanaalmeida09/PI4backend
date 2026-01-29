@@ -26,6 +26,11 @@ const Notificacao = sequelize.define('Notificacao', {
     id_tipo_notificacoes: {
         type: DataTypes.INTEGER,
         allowNull: false
+    },
+    lida: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false
     }
 }, {
     tableName: 'notificacoes',
