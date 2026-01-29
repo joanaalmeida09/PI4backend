@@ -10,6 +10,48 @@ const TipoMarcacao = require("../models/TipoMarcacao");
 const Documentos = require('../models/Documentos');
 const { Op } = require("sequelize");
 
+// ================= HELPER: ENVIAR NOTIFICAÇÃO PARA GESTORES =================
+async function notificarGestores(descricao, designacao, id_tipo_notificacoes, req) {
+  try {
+    // Buscar todos os gestores (id_tipo_utilizadores = 2)
+    const gestores = await Utilizadores.findAll({
+      where: { id_tipo_utilizadores: 2 },
+      attributes: ['id_utilizadores']
+    });
+
+    // Buscar nome do médico que fez a ação
+    let medicoNome = "Médico";
+    if (req.user && req.user.id_utilizadores) {
+      const medico = await Medicos.findOne({
+        where: { id_utilizadores: req.user.id_utilizadores },
+        attributes: ['nome_med']
+      });
+      if (medico && medico.nome_med) {
+        medicoNome = `Dr. ${medico.nome_med}`;
+      }
+    }
+
+    // Substituir placeholder do nome do médico na descrição
+    const descricaoFinal = descricao.replace("{MEDICO}", medicoNome);
+
+    // Criar notificação para cada gestor
+    const notificacoesPromises = gestores.map(gestor => 
+      Notificacoes.create({
+        descricao: descricaoFinal,
+        designacao,
+        id_utilizadores: gestor.id_utilizadores,
+        id_tipo_notificacoes,
+        lida: false
+      })
+    );
+
+    await Promise.all(notificacoesPromises);
+    console.log(`✓ Notificação enviada para ${gestores.length} gestores`);
+  } catch (error) {
+    console.error("❌ Erro ao enviar notificações:", error);
+  }
+}
+
 
 exports.criarConsulta = async (req, res) => {
     try {
@@ -86,15 +128,15 @@ exports.criarConsulta = async (req, res) => {
         });
 
         // ===============================
-        // 5️⃣ NOTIFICAÇÃO GESTOR
+        // 5️⃣ NOTIFICAÇÃO TODOS OS GESTORES
         // ===============================
-        await Notificacoes.create({
-            descricao: `Foi marcada uma consulta para o paciente ID ${id_perfis}.`,
-            designacao: "Marcação de Consulta (Gestor)",
-            id_perfis: null,
-            id_utilizadores: req.user.id_utilizadores,
-            id_tipo_notificacoes: 2
-        });
+        const pacienteNome = pacientePerfil ? pacientePerfil.nome : 'Paciente';
+        await notificarGestores(
+            `{MEDICO} marcou uma consulta para o paciente ${pacienteNome}`,
+            "Marcação de Consulta",
+            2,
+            req
+        );
 
         return res.status(201).json({
             message: "Consulta criada com sucesso!",
@@ -134,13 +176,15 @@ exports.editarConsulta = async (req, res) => {
             id_tipo_notificacoes: 6
         });
 
-        await Notificacoes.create({
-            descricao: `A consulta do paciente ID ${consulta.id_perfis} foi atualizada.`,
-            designacao: "Atualização de Consulta (Gestor)",
-            id_perfis: null,
-            id_utilizadores: req.user.id_utilizadores,
-            id_tipo_notificacoes: 6
-        });
+        // Notificar todos os gestores
+        const pacientePerfil = await Perfis.findByPk(consulta.id_perfis);
+        const pacienteNome = pacientePerfil ? pacientePerfil.nome : 'Paciente';
+        await notificarGestores(
+            `{MEDICO} atualizou a consulta do paciente ${pacienteNome}`,
+            "Atualização de Consulta",
+            6,
+            req
+        );
 
         res.json({
             message: "Consulta atualizada com sucesso!",
@@ -150,6 +194,53 @@ exports.editarConsulta = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: "Erro ao editar consulta." });
+    }
+};
+
+// =======================================================
+// DESMARCAR CONSULTA
+// =======================================================
+exports.desmarcarConsulta = async (req, res) => {
+    try {
+        const { id_consultas } = req.params;
+
+        const consulta = await Consultas.findByPk(id_consultas);
+
+        if (!consulta) {
+            return res.status(404).json({ message: "Consulta não encontrada." });
+        }
+
+        // Notificar paciente
+        const pacienteUser = await Utilizadores.findOne({
+            where: { id_perfis: consulta.id_perfis }
+        });
+
+        await Notificacoes.create({
+            descricao: `A sua consulta de ${consulta.data_consulta} às ${consulta.horario_inicio} foi desmarcada.`,
+            designacao: "Desmarcação de Consulta",
+            id_perfis: consulta.id_perfis,
+            id_utilizadores: pacienteUser?.id_utilizadores || null,
+            id_tipo_notificacoes: 1
+        });
+
+        // Notificar todos os gestores
+        const pacientePerfil = await Perfis.findByPk(consulta.id_perfis);
+        const pacienteNome = pacientePerfil ? pacientePerfil.nome : 'Paciente';
+        await notificarGestores(
+            `{MEDICO} desmarcou a consulta do paciente ${pacienteNome}`,
+            "Desmarcação de Consulta",
+            1,
+            req
+        );
+
+        // Eliminar consulta
+        await consulta.destroy();
+
+        res.json({ message: "Consulta desmarcada com sucesso!" });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erro ao desmarcar consulta." });
     }
 };
 

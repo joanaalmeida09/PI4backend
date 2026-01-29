@@ -67,6 +67,13 @@ router.delete(
   documentosController.apagarDocumento
 );
 
+router.delete(
+  '/:id_consultas',
+  autenticarToken,
+  role(2),
+  consultasController.desmarcarConsulta
+);
+
 router.get("/:id_consultas", autenticarToken, consultasController.verConsultaDetalhes);
 
 

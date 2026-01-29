@@ -1,6 +1,56 @@
 const ExamesClinico = require("../models/ExamesClinico");
 const Medicos = require("../models/Medicos");
+const Perfis = require("../models/Perfis");
+const Utilizadores = require("../models/Utilizadores");
+const Notificacoes = require("../models/Notificacoes");
 const { uploadFile } = require("../services/cloudinaryService");
+
+// ================= HELPER: ENVIAR NOTIFICAÇÃO PARA GESTORES =================
+async function notificarGestores(descricao, designacao, id_tipo_notificacoes, req) {
+  try {
+    console.log('🔔 Iniciando notificação...');
+    
+    // Buscar todos os gestores (id_tipo_utilizadores = 2)
+    const gestores = await Utilizadores.findAll({
+      where: { id_tipo_utilizadores: 2 },
+      attributes: ['id_utilizadores']
+    });
+    
+    console.log(`📋 Encontrados ${gestores.length} gestores`);
+
+    // Buscar nome do médico que fez a ação
+    let medicoNome = "Médico";
+    if (req.user && req.user.id_utilizadores) {
+      const medico = await Medicos.findOne({
+        where: { id_utilizadores: req.user.id_utilizadores },
+        attributes: ['nome_med']
+      });
+      if (medico && medico.nome_med) {
+        medicoNome = `Dr. ${medico.nome_med}`;
+      }
+    }
+
+    // Substituir placeholder do nome do médico na descrição
+    const descricaoFinal = descricao.replace("{MEDICO}", medicoNome);
+    console.log('📝 Descrição final:', descricaoFinal);
+
+    // Criar notificação para cada gestor
+    const notificacoesPromises = gestores.map(gestor => 
+      Notificacoes.create({
+        descricao: descricaoFinal,
+        designacao,
+        id_utilizadores: gestor.id_utilizadores,
+        id_tipo_notificacoes,
+        lida: false
+      })
+    );
+
+    await Promise.all(notificacoesPromises);
+    console.log(`✓ Notificação enviada para ${gestores.length} gestores`);
+  } catch (error) {
+    console.error("❌ Erro ao enviar notificações:", error);
+  }
+}
 
 /**
  * UPLOAD DE EXAME CLÍNICO
@@ -32,6 +82,18 @@ exports.uploadExame = async (req, res) => {
       nome_ficheiro: req.file.originalname,
       data_upload: new Date()
     });
+
+    // Buscar nome do paciente
+    const perfil = await Perfis.findByPk(id_perfis);
+    const nomePaciente = perfil ? perfil.nome : 'Paciente';
+
+    // Enviar notificação para todos os gestores
+    await notificarGestores(
+      `{MEDICO} submeteu um documento (Exame Clínico) para o paciente ${nomePaciente}`,
+      "Submissão de Documento",
+      3, // ID do tipo de notificação para submissão de documento
+      req
+    );
 
     res.status(201).json({
       message: "Exame clínico enviado com sucesso.",
