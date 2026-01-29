@@ -20,19 +20,26 @@ const { sendMail } = require("./controllerEmail");
 // ================= HELPER: ENVIAR NOTIFICAÇÃO PARA GESTORES =================
 async function notificarGestores(descricao, designacao, id_tipo_notificacoes, req) {
   try {
+    console.log('🔔 Iniciando notificação...');
+    console.log('req.user:', req.user);
+    
     // Buscar todos os gestores (id_tipo_utilizadores = 2)
     const gestores = await Utilizadores.findAll({
       where: { id_tipo_utilizadores: 2 },
       attributes: ['id_utilizadores']
     });
+    
+    console.log(`📋 Encontrados ${gestores.length} gestores`);
 
     // Buscar nome do médico que fez a ação
     let medicoNome = "Médico";
     if (req.user && req.user.id_utilizadores) {
+      console.log(`🔍 Buscando médico com id_utilizadores: ${req.user.id_utilizadores}`);
       const medico = await Medicos.findOne({
         where: { id_utilizadores: req.user.id_utilizadores },
         attributes: ['nome_med']
       });
+      console.log('👨‍⚕️ Médico encontrado:', medico);
       if (medico && medico.nome_med) {
         medicoNome = `Dr. ${medico.nome_med}`;
       }
@@ -40,6 +47,7 @@ async function notificarGestores(descricao, designacao, id_tipo_notificacoes, re
 
     // Substituir placeholder do nome do médico na descrição
     const descricaoFinal = descricao.replace("{MEDICO}", medicoNome);
+    console.log('📝 Descrição final:', descricaoFinal);
 
     // Criar notificação para cada gestor
     const notificacoesPromises = gestores.map(gestor => 
@@ -47,14 +55,16 @@ async function notificarGestores(descricao, designacao, id_tipo_notificacoes, re
         descricao: descricaoFinal,
         designacao,
         id_utilizadores: gestor.id_utilizadores,
-        id_tipo_notificacoes
+        id_tipo_notificacoes,
+        lida: false
       })
     );
 
     await Promise.all(notificacoesPromises);
     console.log(`✓ Notificação enviada para ${gestores.length} gestores`);
   } catch (error) {
-    console.error("Erro ao enviar notificações:", error);
+    console.error("❌ Erro ao enviar notificações:", error);
+    console.error("Stack:", error.stack);
   }
 }
 
