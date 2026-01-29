@@ -12,9 +12,51 @@ const HistoricoMedico = require("../models/HistoricosMedicos");
 const ExamesClinicos = require("../models/ExamesClinico");
 const HabitosEstilosVida = require("../models/HabitosEstilosVida");
 const Medicos = require("../models/Medicos");
+const Notificacoes = require("../models/Notificacoes");
 
 const { uploadFile } = require("../services/cloudinaryService");
 const { sendMail } = require("./controllerEmail");
+
+// ================= HELPER: ENVIAR NOTIFICAÇÃO PARA GESTORES =================
+async function notificarGestores(descricao, designacao, id_tipo_notificacoes, req) {
+  try {
+    // Buscar todos os gestores (id_tipo_utilizadores = 2)
+    const gestores = await Utilizadores.findAll({
+      where: { id_tipo_utilizadores: 2 },
+      attributes: ['id_utilizadores']
+    });
+
+    // Buscar nome do médico que fez a ação
+    let medicoNome = "Médico";
+    if (req.user && req.user.id_utilizadores) {
+      const medico = await Medicos.findOne({
+        where: { id_utilizadores: req.user.id_utilizadores },
+        attributes: ['nome_med']
+      });
+      if (medico && medico.nome_med) {
+        medicoNome = `Dr. ${medico.nome_med}`;
+      }
+    }
+
+    // Substituir placeholder do nome do médico na descrição
+    const descricaoFinal = descricao.replace("{MEDICO}", medicoNome);
+
+    // Criar notificação para cada gestor
+    const notificacoesPromises = gestores.map(gestor => 
+      Notificacoes.create({
+        descricao: descricaoFinal,
+        designacao,
+        id_utilizadores: gestor.id_utilizadores,
+        id_tipo_notificacoes
+      })
+    );
+
+    await Promise.all(notificacoesPromises);
+    console.log(`✓ Notificação enviada para ${gestores.length} gestores`);
+  } catch (error) {
+    console.error("Erro ao enviar notificações:", error);
+  }
+}
 
 // ================= EMAIL (DESLIGADO) =================
 const emailHTML = ({ email, password }) => `
@@ -107,6 +149,14 @@ exports.criarPaciente = async (req, res) => {
       id_perfis: perfil.id_perfis,
       estado: "em_falta"
     });
+
+    // Enviar notificação para todos os gestores
+    await notificarGestores(
+      `{MEDICO} criou o paciente ${nome}`,
+      "Novo Paciente",
+      7, // ID do tipo de notificação para criação de paciente
+      req
+    );
 
     res.status(201).json({
       message: "Paciente criado com sucesso. Credenciais enviadas por email.",
@@ -384,6 +434,14 @@ exports.editarPerfilCompleto = async (req, res) => {
       notas: req.body.notas ?? perfil.notas
     });
 
+    // Enviar notificação para todos os gestores
+    await notificarGestores(
+      `{MEDICO} editou o paciente ${perfil.nome}`,
+      "Paciente Editado",
+      8, // ID do tipo de notificação para edição de paciente
+      req
+    );
+
     res.json({
       message: "Perfil atualizado com sucesso.",
       perfil
@@ -489,6 +547,14 @@ exports.removerPaciente = async (req, res) => {
 
     // Soft delete: apenas muda o estado para inativo
     await perfil.update({ ativo: false });
+
+    // Enviar notificação para todos os gestores
+    await notificarGestores(
+      `{MEDICO} eliminou o paciente ${perfil.nome}`,
+      "Paciente Eliminado",
+      9, // ID do tipo de notificação para eliminação de paciente
+      req
+    );
 
     res.json({ message: "Paciente inativado com sucesso." });
 
