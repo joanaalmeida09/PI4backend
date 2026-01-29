@@ -72,16 +72,22 @@ async function notificarGestores(descricao, designacao, id_tipo_notificacoes, re
 async function notificarPaciente(id_perfis, descricao, designacao, id_tipo_notificacoes) {
   try {
     console.log('🔔 Iniciando notificação para paciente...');
+    console.log('📋 id_perfis:', id_perfis);
     
     // Buscar utilizador do paciente
-    const perfil = await Perfis.findByPk(id_perfis);
+    const perfil = await Perfis.findByPk(id_perfis, {
+      attributes: ['id_perfis', 'id_utilizadores', 'nome']
+    });
+    
+    console.log('👤 Perfil encontrado:', perfil ? perfil.toJSON() : null);
+    
     if (!perfil || !perfil.id_utilizadores) {
       console.log('❌ Perfil ou utilizador não encontrado');
       return;
     }
 
     // Criar notificação para o paciente
-    await Notificacoes.create({
+    const notificacao = await Notificacoes.create({
       descricao,
       designacao,
       id_utilizadores: perfil.id_utilizadores,
@@ -89,9 +95,11 @@ async function notificarPaciente(id_perfis, descricao, designacao, id_tipo_notif
       lida: false
     });
 
-    console.log(`✓ Notificação enviada para paciente (id_utilizadores: ${perfil.id_utilizadores})`);
+    console.log(`✓ Notificação criada para paciente (id_utilizadores: ${perfil.id_utilizadores})`);
+    console.log('📧 Notificação:', notificacao.toJSON());
   } catch (error) {
     console.error("❌ Erro ao enviar notificação para paciente:", error);
+    console.error("Stack:", error.stack);
   }
 }
 

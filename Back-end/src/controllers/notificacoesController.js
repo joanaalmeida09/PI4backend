@@ -22,10 +22,10 @@ exports.listarNotificacoesGestor = async (req, res) => {
 
 exports.listarNotificacoesPaciente = async (req, res) => {
     try {
-        const id_perfil = req.user.id_perfis;
+        const id_utilizadores = req.user.id_utilizadores;
 
         const notificacoes = await Notificacoes.findAll({
-            where: { id_perfis: id_perfil },
+            where: { id_utilizadores: id_utilizadores },
             order: [['id_notificacoes', 'DESC']]
         });
 
