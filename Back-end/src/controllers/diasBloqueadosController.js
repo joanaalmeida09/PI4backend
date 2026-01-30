@@ -75,19 +75,37 @@ exports.listarDiasBloqueadosMedico = async (req, res) => {
   }
 };
 
-// DESBLOQUEAR DIA
+// DESBLOQUEAR DIA (médico ou administrador)
 exports.removerBloqueio = async (req, res) => {
   try {
     const { id_dias_bloqueados } = req.params;
 
+    // Alterei para permitir que administradores também removam bloqueios
+    const utilizador = await Utilizadores.findByPk(req.user.id_utilizadores);
+    
+    if (!utilizador || (utilizador.id_tipo_utilizadores !== 2 && utilizador.id_tipo_utilizadores !== 3)) {
+      return res.status(403).json({
+        message: "Apenas médicos ou administradores podem remover bloqueios."
+      });
+    }
+
     // Buscar ID do médico usando o ID do utilizador
-    const medico = await Medicos.findOne({
+    let medico = await Medicos.findOne({
       where: { id_utilizadores: req.user.id_utilizadores }
     });
 
+    // Alterei para criar automaticamente um perfil de médico se for um administrador
+    if (!medico && utilizador.id_tipo_utilizadores === 3) {
+      medico = await Medicos.create({
+        id_utilizadores: req.user.id_utilizadores,
+        nome_med: utilizador.nome || "Administrador",
+        id_tipo_utilizadores: 3
+      });
+    }
+
     if (!medico) {
       return res.status(403).json({
-        message: "Apenas médicos podem remover bloqueios."
+        message: "Não foi possível encontrar ou criar um perfil de médico."
       });
     }
 
