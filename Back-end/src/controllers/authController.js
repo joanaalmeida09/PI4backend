@@ -66,7 +66,11 @@ exports.login = async (req, res) => {
         return res.json({
             message: "Login efetuado com sucesso.",
             token,
-            user: payload,
+            user: {
+                ...payload,
+                email: utilizador.email,
+                nome_completo: perfil ? perfil.nome_completo : null
+            },
             consentimento_estado: consentimento_estado
         });
 
