@@ -569,6 +569,39 @@ exports.obterPaciente = async (req, res) => {
   }
 };
 
+// ================= OBTER MEU PERFIL (PACIENTE LOGADO) =================
+exports.obterMeuPerfil = async (req, res) => {
+  try {
+    const id_perfis = req.user.id_perfis;
+
+    if (!id_perfis) {
+      return res.status(400).json({ message: "ID do perfil não encontrado no token." });
+    }
+
+    let paciente = await Perfis.findByPk(id_perfis);
+
+    if (!paciente) {
+      return res.status(404).json({ message: "Perfil não encontrado." });
+    }
+
+    paciente = paciente.toJSON();
+
+    const utilizador = await Utilizadores.findByPk(paciente.id_utilizadores);
+    
+    if (utilizador) {
+      paciente.Utilizador = {
+        email: utilizador.email
+      };
+    }
+
+    res.json({ paciente });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao obter perfil." });
+  }
+};
+
 // ================= LISTAR TODOS =================
 exports.listarTodosPacientes = async (req, res) => {
   try {
