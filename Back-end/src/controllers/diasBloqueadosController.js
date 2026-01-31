@@ -1,36 +1,46 @@
 const DiasBloqueados = require("../models/diasBloqueados");
 const Medicos = require("../models/Medicos");
+const Utilizadores = require("../models/Utilizadores");
 
-// BLOQUEAR DIA (médico logado)
+/* ===============================
+   BLOQUEAR DIA
+   POST /dias-bloqueados
+================================ */
 exports.bloquearDia = async (req, res) => {
   try {
     const { data, motivo } = req.body;
 
-    // Buscar ID do médico usando o ID do utilizador
+    const utilizador = await Utilizadores.findByPk(req.user.id_utilizadores);
+
+    //Só tipo 2 (gestor / médico / admin)
+    if (!utilizador || utilizador.id_tipo_utilizadores !== 2) {
+      return res.status(403).json({
+        message: "Apenas médicos/gestores podem bloquear dias."
+      });
+    }
+
     const medico = await Medicos.findOne({
-      where: { id_utilizadores: req.user.id_utilizadores }
+      where: { id_utilizadores: utilizador.id_utilizadores }
     });
 
     if (!medico) {
       return res.status(403).json({
-        message: "Apenas médicos podem bloquear dias."
+        message: "Perfil de médico não encontrado."
       });
     }
 
-    const id_medicos = medico.id_medicos;
-
     const jaBloqueado = await DiasBloqueados.findOne({
-      where: { id_medicos, data }
+      where: { id_medicos: medico.id_medicos, data }
     });
 
     if (jaBloqueado) {
       return res.status(400).json({
-        message: "Este dia já está bloqueado para este médico."
+        message: "Este dia já está bloqueado."
       });
     }
 
     const bloqueio = await DiasBloqueados.create({
-      id_medicos,
+      id_medicos: medico.id_medicos,
       data,
       motivo
     });
@@ -46,24 +56,33 @@ exports.bloquearDia = async (req, res) => {
   }
 };
 
-// LISTAR DIAS BLOQUEADOS (médico logado)
+/* ===============================
+   LISTAR DIAS BLOQUEADOS
+   GET /dias-bloqueados
+================================ */
 exports.listarDiasBloqueadosMedico = async (req, res) => {
   try {
-    // Buscar ID do médico usando o ID do utilizador
+    const utilizador = await Utilizadores.findByPk(req.user.id_utilizadores);
+
+    // Só tipo 2
+    if (!utilizador || utilizador.id_tipo_utilizadores !== 2) {
+      return res.status(403).json({
+        message: "Sem permissões."
+      });
+    }
+
     const medico = await Medicos.findOne({
-      where: { id_utilizadores: req.user.id_utilizadores }
+      where: { id_utilizadores: utilizador.id_utilizadores }
     });
 
     if (!medico) {
       return res.status(403).json({
-        message: "Apenas médicos podem listar dias bloqueados."
+        message: "Perfil de médico não encontrado."
       });
     }
 
-    const id_medicos = medico.id_medicos;
-
     const dias = await DiasBloqueados.findAll({
-      where: { id_medicos },
+      where: { id_medicos: medico.id_medicos },
       order: [["data", "ASC"]]
     });
 
@@ -75,51 +94,46 @@ exports.listarDiasBloqueadosMedico = async (req, res) => {
   }
 };
 
-// DESBLOQUEAR DIA (médico ou administrador)
+/* ===============================
+   DESBLOQUEAR DIA
+   DELETE /dias-bloqueados/:id
+================================ */
 exports.removerBloqueio = async (req, res) => {
   try {
     const { id_dias_bloqueados } = req.params;
 
-    // Alterei para permitir que administradores também removam bloqueios
     const utilizador = await Utilizadores.findByPk(req.user.id_utilizadores);
-    
-    if (!utilizador || (utilizador.id_tipo_utilizadores !== 2 && utilizador.id_tipo_utilizadores !== 3)) {
+
+    //Só tipo 2
+    if (!utilizador || utilizador.id_tipo_utilizadores !== 2) {
       return res.status(403).json({
-        message: "Apenas médicos ou administradores podem remover bloqueios."
+        message: "Sem permissões."
       });
     }
 
-    // Buscar ID do médico usando o ID do utilizador
-    let medico = await Medicos.findOne({
-      where: { id_utilizadores: req.user.id_utilizadores }
+    const medico = await Medicos.findOne({
+      where: { id_utilizadores: utilizador.id_utilizadores }
     });
-
-    // Alterei para criar automaticamente um perfil de médico se for um administrador
-    if (!medico && utilizador.id_tipo_utilizadores === 3) {
-      medico = await Medicos.create({
-        id_utilizadores: req.user.id_utilizadores,
-        nome_med: utilizador.nome || "Administrador",
-        id_tipo_utilizadores: 3
-      });
-    }
 
     if (!medico) {
       return res.status(403).json({
-        message: "Não foi possível encontrar ou criar um perfil de médico."
+        message: "Perfil de médico não encontrado."
       });
     }
-
-    const id_medicos = medico.id_medicos;
 
     const dia = await DiasBloqueados.findByPk(id_dias_bloqueados);
 
     if (!dia) {
-      return res.status(404).json({ message: "Bloqueio não encontrado." });
+      return res.status(404).json({
+        message: "Bloqueio não encontrado."
+      });
     }
 
-    // segurança: só o médico dono pode apagar
-    if (dia.id_medicos !== id_medicos) {
-      return res.status(403).json({ message: "Sem permissão." });
+    //só desbloqueia o próprio dia
+    if (dia.id_medicos !== medico.id_medicos) {
+      return res.status(403).json({
+        message: "Sem permissão para remover este bloqueio."
+      });
     }
 
     await dia.destroy();
