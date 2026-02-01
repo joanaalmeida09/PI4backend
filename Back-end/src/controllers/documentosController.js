@@ -3,6 +3,9 @@ const Documentos = require('../models/Documentos');
 const Notificacoes = require('../models/Notificacoes');
 const Perfis = require('../models/Perfis');
 const Utilizadores = require('../models/Utilizadores');
+const Medicos = require('../models/Medicos');
+const TipoConsultas = require('../models/TipoConsultas');
+const TipoDocumentos = require('../models/TipoDocumentos');
 const cloudinary = require('cloudinary').v2;
 const { uploadFile } = require('../services/cloudinaryService');
 
@@ -133,11 +136,28 @@ exports.listarDocumentosPorPaciente = async (req, res) => {
     const { id_perfis } = req.params;
 
     const documentos = await Documentos.findAll({
-      include: [{
-        model: Consultas,
-        where: { id_perfis },
-        attributes: ['data_consulta']
-      }],
+      include: [
+        {
+          model: Consultas,
+          where: { id_perfis },
+          attributes: ['data_consulta', 'horario_inicio', 'horario_fim', 'id_medicos', 'id_tipo_consultas'],
+          include: [
+            {
+              model: Medicos,
+              attributes: ['nome_med']
+            },
+            {
+              model: TipoConsultas,
+              attributes: ['designacao']
+            }
+          ]
+        },
+        {
+          model: TipoDocumentos,
+          attributes: ['designacao'],
+          required: false
+        }
+      ],
       order: [[Consultas, 'data_consulta', 'DESC']]
     });
 
