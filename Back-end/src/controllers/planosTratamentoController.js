@@ -70,6 +70,8 @@ exports.criarPlano = async (req, res) => {
 exports.listarPlanosPaciente = async (req, res) => {
   try {
     const { id_perfis } = req.params;
+    
+    console.log('Buscando planos para id_perfis:', id_perfis);
 
     const planos = await PlanosTratamento.findAll({
       where: { id_perfis },
@@ -80,14 +82,20 @@ exports.listarPlanosPaciente = async (req, res) => {
           required: false
         }
       ],
-      order: [["data_criacao", "DESC"]]
+      order: [["data_criacao", "DESC"]],
+      raw: false // Garantir que retorna instâncias Sequelize
     });
+    
+    console.log('Planos encontrados:', planos.length);
 
     res.json({ planos });
 
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Erro ao listar planos de tratamento." });
+    console.error('Erro ao listar planos:', error);
+    res.status(500).json({ 
+      message: "Erro ao listar planos de tratamento.",
+      error: error.message 
+    });
   }
 };
 

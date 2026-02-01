@@ -7,6 +7,7 @@ const sequelize = process.env.DATABASE_URL
   ? new Sequelize(process.env.DATABASE_URL, {
       dialect: 'postgres',
       logging: false,
+      timezone: '+00:00',
       ssl: true,
       dialectOptions: {
         ssl: {
@@ -28,7 +29,8 @@ const sequelize = process.env.DATABASE_URL
       username: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
-      logging: console.log, 
+      logging: console.log,
+      timezone: '+00:00',
       pool: {
           max: 15,       
           min: 5,        

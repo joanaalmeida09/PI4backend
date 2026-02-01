@@ -52,6 +52,8 @@ exports.uploadExame = async (req, res) => {
 exports.listarExamesPaciente = async (req, res) => {
   try {
     const { id_perfis } = req.params;
+    
+    console.log('Buscando exames para id_perfis:', id_perfis);
 
     const exames = await ExamesClinico.findAll({
       where: { id_perfis },
@@ -62,14 +64,20 @@ exports.listarExamesPaciente = async (req, res) => {
           required: false
         }
       ],
-      order: [["data_upload", "DESC"]]
+      order: [["data_upload", "DESC"]],
+      raw: false
     });
+    
+    console.log('Exames encontrados:', exames.length);
 
     res.json({ exames });
 
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Erro ao listar exames clínicos." });
+    console.error('Erro ao listar exames:', error);
+    res.status(500).json({ 
+      message: "Erro ao listar exames clínicos.",
+      error: error.message 
+    });
   }
 };
 
