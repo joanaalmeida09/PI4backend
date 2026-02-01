@@ -1,5 +1,6 @@
 const ExamesClinico = require("../models/ExamesClinico");
 const Medicos = require("../models/Medicos");
+const Utilizador = require("../models/Utilizadores");
 const { uploadFile } = require("../services/cloudinaryService");
 
 /**
@@ -54,6 +55,13 @@ exports.listarExamesPaciente = async (req, res) => {
 
     const exames = await ExamesClinico.findAll({
       where: { id_perfis },
+      include: [
+        {
+          model: Utilizador,
+          attributes: ['nome'],
+          required: false
+        }
+      ],
       order: [["data_upload", "DESC"]]
     });
 

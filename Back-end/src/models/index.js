@@ -124,6 +124,21 @@ Consentimentos.belongsTo(Perfil, {
 });
 
 
+// EXAMES CLÍNICOS
+
+Perfil.hasMany(ExamesClinico, { foreignKey: "id_perfis" });
+ExamesClinico.belongsTo(Perfil, { foreignKey: "id_perfis" });
+
+Utilizador.hasMany(ExamesClinico, { foreignKey: "id_utilizadores" });
+ExamesClinico.belongsTo(Utilizador, { foreignKey: "id_utilizadores" });
+
+
+// PLANOS DE TRATAMENTO
+
+Perfil.hasMany(PlanosTratamento, { foreignKey: "id_perfis" });
+PlanosTratamento.belongsTo(Perfil, { foreignKey: "id_perfis" });
+
+
 // EXPORTAÇÃO FINAL
 
 module.exports = {
