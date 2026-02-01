@@ -1,5 +1,6 @@
 const PlanosTratamento = require("../models/PlanosTratamento");
 const Medicos = require("../models/Medicos");
+const Utilizador = require("../models/Utilizadores");
 const { uploadFile } = require("../services/cloudinaryService");
 
 /**
@@ -72,6 +73,13 @@ exports.listarPlanosPaciente = async (req, res) => {
 
     const planos = await PlanosTratamento.findAll({
       where: { id_perfis },
+      include: [
+        {
+          model: Utilizador,
+          attributes: ['nome'],
+          required: false
+        }
+      ],
       order: [["data_criacao", "DESC"]]
     });
 

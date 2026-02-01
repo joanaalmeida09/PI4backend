@@ -138,6 +138,9 @@ ExamesClinico.belongsTo(Utilizador, { foreignKey: "id_utilizadores" });
 Perfil.hasMany(PlanosTratamento, { foreignKey: "id_perfis" });
 PlanosTratamento.belongsTo(Perfil, { foreignKey: "id_perfis" });
 
+Utilizador.hasMany(PlanosTratamento, { foreignKey: "id_utilizadores" });
+PlanosTratamento.belongsTo(Utilizador, { foreignKey: "id_utilizadores" });
+
 
 // EXPORTAÇÃO FINAL
 
