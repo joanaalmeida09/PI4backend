@@ -291,7 +291,7 @@ exports.listarConsultasPaciente = async (req, res) => {
                 },
                 {
                     model: TipoConsultas,
-                    attributes: ['designacao']
+                    attributes: ['designacao', 'duracao']
                 }
             ],
             order: [['data_consulta', 'ASC'], ['horario_inicio', 'ASC']]
