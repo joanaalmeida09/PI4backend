@@ -56,7 +56,7 @@ exports.listarExamesPaciente = async (req, res) => {
     console.log('Buscando exames para id_perfis:', id_perfis);
 
     const Utilizadores = require('../models/Utilizadores');
-    const Medicos = require('../models/Medicos');
+    const Medico = require('../models/Medicos');
 
     const exames = await ExamesClinico.findAll({
       where: { id_perfis },
@@ -67,7 +67,8 @@ exports.listarExamesPaciente = async (req, res) => {
           required: false,
           include: [
             {
-              model: Medicos,
+              model: Medico,
+              as: 'Medico',
               attributes: ['nome_med', 'id_medicos'],
               required: false
             }
@@ -88,6 +89,32 @@ exports.listarExamesPaciente = async (req, res) => {
       message: "Erro ao listar exames clínicos.",
       error: error.message 
     });
+  }
+};
+
+/**
+ * DOWNLOAD DE EXAME CLÍNICO
+ * GET /exames-clinicos/download/:id_exames_clinicos
+ */
+exports.downloadExame = async (req, res) => {
+  try {
+    const { id_exames_clinicos } = req.params;
+    const exame = await ExamesClinico.findByPk(id_exames_clinicos);
+
+    if (!exame) {
+      return res.status(404).json({ message: "Exame não encontrado." });
+    }
+
+    const axios = require('axios');
+    const response = await axios.get(exame.ficheiro_url, { responseType: 'stream' });
+    
+    res.setHeader('Content-Disposition', `attachment; filename="${exame.nome_ficheiro}"`);
+    res.setHeader('Content-Type', response.headers['content-type'] || 'application/pdf');
+    
+    response.data.pipe(res);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao descarregar exame." });
   }
 };
 

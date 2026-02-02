@@ -202,3 +202,30 @@ exports.apagarDocumento = async (req, res) => {
     return res.status(500).json({ message: 'Erro ao remover documento.' });
   }
 };
+
+/**
+ * DOWNLOAD DE DOCUMENTO
+ * GET /consultas/download-documento/:id_documentos
+ */
+exports.downloadDocumento = async (req, res) => {
+  try {
+    const { id_documentos } = req.params;
+    const documento = await Documentos.findByPk(id_documentos);
+
+    if (!documento) {
+      return res.status(404).json({ message: "Documento não encontrado." });
+    }
+
+    const axios = require('axios');
+    const response = await axios.get(documento.url, { responseType: 'stream' });
+    
+    const filename = documento.nome_ficheiro || `${documento.titulo}.pdf` || 'documento.pdf';
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Type', response.headers['content-type'] || 'application/pdf');
+    
+    response.data.pipe(res);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao descarregar documento." });
+  }
+};

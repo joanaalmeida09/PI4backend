@@ -13,6 +13,9 @@ router.get("/medico", autenticarToken, controller.listarPlanosMedico);
 // Listar planos de um paciente
 router.get("/paciente/:id_perfis", autenticarToken, controller.listarPlanosPaciente);
 
+// Download de plano
+router.get("/download/:id_planos_tratamento", autenticarToken, controller.downloadPlano);
+
 // Obter plano específico
 router.get("/:id_planos_tratamento", autenticarToken, controller.obterPlano);
 

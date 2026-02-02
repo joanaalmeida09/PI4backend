@@ -10,6 +10,9 @@ router.post("/:id_perfis", autenticarToken, upload.single("ficheiro"), controlle
 // Listar exames de um paciente
 router.get("/:id_perfis", autenticarToken, controller.listarExamesPaciente);
 
+// Download de exame
+router.get("/download/:id_exames_clinicos", autenticarToken, controller.downloadExame);
+
 // Obter exame específico
 router.get("/exame/:id_exames_clinicos", autenticarToken, controller.obterExame);
 

@@ -52,6 +52,13 @@ router.get(
   documentosController.listarDocumentosPorPaciente
 );
 
+// Download de documento
+router.get(
+  '/download-documento/:id_documentos',
+  autenticarToken,
+  documentosController.downloadDocumento
+);
+
 router.put(
   '/documentos/:id_documentos',
   autenticarToken,

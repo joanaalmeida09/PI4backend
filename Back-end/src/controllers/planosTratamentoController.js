@@ -74,7 +74,7 @@ exports.listarPlanosPaciente = async (req, res) => {
     console.log('Buscando planos para id_perfis:', id_perfis);
 
     const Utilizadores = require('../models/Utilizadores');
-    const Medicos = require('../models/Medicos');
+    const Medico = require('../models/Medicos');
 
     const planos = await PlanosTratamento.findAll({
       where: { id_perfis },
@@ -85,7 +85,8 @@ exports.listarPlanosPaciente = async (req, res) => {
           required: false,
           include: [
             {
-              model: Medicos,
+              model: Medico,
+              as: 'Medico',
               attributes: ['nome_med', 'id_medicos'],
               required: false
             }
@@ -129,8 +130,33 @@ exports.listarPlanosMedico = async (req, res) => {
   }
 };
 
-/**
- * OBTER PLANO ESPECÍFICO
+/** * DOWNLOAD DE PLANO DE TRATAMENTO
+ * GET /planos-tratamento/download/:id_planos_tratamento
+ */
+exports.downloadPlano = async (req, res) => {
+  try {
+    const { id_planos_tratamento } = req.params;
+    const plano = await PlanosTratamento.findByPk(id_planos_tratamento);
+
+    if (!plano) {
+      return res.status(404).json({ message: "Plano não encontrado." });
+    }
+
+    const axios = require('axios');
+    const response = await axios.get(plano.ficheiro_url, { responseType: 'stream' });
+    
+    const filename = plano.nome_plano ? `${plano.nome_plano}.pdf` : 'plano.pdf';
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Type', response.headers['content-type'] || 'application/pdf');
+    
+    response.data.pipe(res);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao descarregar plano." });
+  }
+};
+
+/** * OBTER PLANO ESPECÍFICO
  * GET /planos-tratamento/:id_planos_tratamento
  */
 exports.obterPlano = async (req, res) => {
