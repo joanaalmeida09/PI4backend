@@ -63,7 +63,8 @@ exports.agendaMensal = async (req, res) => {
       data: dia,
       total_consultas: mapaDias[dia].length,
       ocupacao: calcularOcupacao(mapaDias[dia].length),
-      bloqueado: diasBloqueados.some(d => d.data === dia)
+      bloqueado: diasBloqueados.some(d => d.data === dia),
+      consultas: mapaDias[dia]   // ✅ ISTO É O QUE FALTAVA
     }));
 
     res.json(resposta);
@@ -91,7 +92,7 @@ exports.agendaSemanal = async (req, res) => {
     }
 
     const consultas = await Consultas.findAll({
-      where,
+      where: whereConsultas,
       include: [
         {
           model: Medicos,
@@ -133,11 +134,11 @@ exports.consultasPorDia = async (req, res) => {
     }
 
     const consultas = await Consultas.findAll({
-      where,
+      where: whereConsultas,
       include: [
         {
           model: Medicos,
-          attributes: ['nome_med']
+          attributes: ['id_medicos','nome_med']
         },
         {
           model: Perfis,
