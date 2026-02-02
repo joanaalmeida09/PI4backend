@@ -55,8 +55,17 @@ exports.listarExamesPaciente = async (req, res) => {
     
     console.log('Buscando exames para id_perfis:', id_perfis);
 
+    const Medicos = require('../models/Medicos');
+
     const exames = await ExamesClinico.findAll({
       where: { id_perfis },
+      include: [
+        {
+          model: Medicos,
+          attributes: ['nome_med', 'id_medicos'],
+          required: false
+        }
+      ],
       order: [["data_upload", "DESC"]],
       raw: false
     });
