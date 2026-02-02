@@ -39,7 +39,13 @@ exports.agendaMensal = async (req, res) => {
 
     // Consultas do mês
     const consultas = await Consultas.findAll({
-      where: whereConsultas
+      where: whereConsultas,
+      include: [
+        {
+          model: Medicos,
+          attributes: ['id_medicos', 'nome_med']
+        }
+      ]
     });
 
     // Dias bloqueados
@@ -59,12 +65,30 @@ exports.agendaMensal = async (req, res) => {
       mapaDias[dia].push(c);
     });
 
-    const resposta = Object.keys(mapaDias).map(dia => ({
-      data: dia,
-      total_consultas: mapaDias[dia].length,
-      ocupacao: calcularOcupacao(mapaDias[dia].length),
-      bloqueado: diasBloqueados.some(d => d.data === dia)
-    }));
+    const resposta = Object.keys(mapaDias).map(dia => {
+      // Agrupar médicos únicos deste dia
+      const medicosUnicos = [];
+      const idsVistos = new Set();
+      
+      mapaDias[dia].forEach(consulta => {
+        if (consulta.Medico && !idsVistos.has(consulta.Medico.id_medicos)) {
+          idsVistos.add(consulta.Medico.id_medicos);
+          medicosUnicos.push({
+            id_medicos: consulta.Medico.id_medicos,
+            nome_med: consulta.Medico.nome_med
+          });
+        }
+      });
+
+      return {
+        data: dia,
+        total_consultas: mapaDias[dia].length,
+        ocupacao: calcularOcupacao(mapaDias[dia].length),
+        bloqueado: diasBloqueados.some(d => d.data === dia),
+        medicos: medicosUnicos,
+        consultas: mapaDias[dia]
+      };
+    });
 
     res.json(resposta);
 
