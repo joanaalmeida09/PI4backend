@@ -45,10 +45,10 @@ router.get(
 );
 
 // Listar documentos do paciente (todas as consultas)
+// Permite gestor (role 2) E o próprio paciente (role 1)
 router.get(
   '/paciente/:id_perfis/documentos',
   autenticarToken,
-  role(2),
   documentosController.listarDocumentosPorPaciente
 );
 
