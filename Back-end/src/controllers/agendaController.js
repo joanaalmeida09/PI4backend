@@ -157,7 +157,7 @@ exports.consultasPorDia = async (req, res) => {
     }
 
     const consultas = await Consultas.findAll({
-      where: whereConsultas,
+      where: where,
       include: [
         {
           model: Medicos,
