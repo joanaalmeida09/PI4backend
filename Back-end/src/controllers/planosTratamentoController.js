@@ -2,6 +2,7 @@ const PlanosTratamento = require("../models/PlanosTratamento");
 const Medicos = require("../models/Medicos");
 const Utilizador = require("../models/Utilizadores");
 const { uploadFile } = require("../services/cloudinaryService");
+const axios = require('axios');
 
 /**
  * CRIAR PLANO DE TRATAMENTO
@@ -142,7 +143,6 @@ exports.downloadPlano = async (req, res) => {
       return res.status(404).json({ message: "Plano não encontrado." });
     }
 
-    const axios = require('axios');
     const response = await axios.get(plano.ficheiro_url, { responseType: 'stream' });
     
     const filename = plano.nome_plano ? `${plano.nome_plano}.pdf` : 'plano.pdf';

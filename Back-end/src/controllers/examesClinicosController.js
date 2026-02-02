@@ -2,6 +2,7 @@ const ExamesClinico = require("../models/ExamesClinico");
 const Medicos = require("../models/Medicos");
 const Utilizador = require("../models/Utilizadores");
 const { uploadFile } = require("../services/cloudinaryService");
+const axios = require('axios');
 
 /**
  * UPLOAD DE EXAME CLÍNICO
@@ -105,7 +106,6 @@ exports.downloadExame = async (req, res) => {
       return res.status(404).json({ message: "Exame não encontrado." });
     }
 
-    const axios = require('axios');
     const response = await axios.get(exame.ficheiro_url, { responseType: 'stream' });
     
     res.setHeader('Content-Disposition', `attachment; filename="${exame.nome_ficheiro}"`);

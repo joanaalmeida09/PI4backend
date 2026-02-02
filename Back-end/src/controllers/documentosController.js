@@ -8,6 +8,7 @@ const TipoConsultas = require('../models/TipoConsultas');
 const TipoDocumentos = require('../models/TipoDocumentos');
 const cloudinary = require('cloudinary').v2;
 const { uploadFile } = require('../services/cloudinaryService');
+const axios = require('axios');
 
 // config cloudinary
 cloudinary.config({
@@ -216,7 +217,6 @@ exports.downloadDocumento = async (req, res) => {
       return res.status(404).json({ message: "Documento não encontrado." });
     }
 
-    const axios = require('axios');
     const response = await axios.get(documento.url, { responseType: 'stream' });
     
     const filename = documento.nome_ficheiro || `${documento.titulo}.pdf` || 'documento.pdf';
