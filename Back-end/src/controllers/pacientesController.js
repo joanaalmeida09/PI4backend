@@ -541,8 +541,28 @@ exports.obterPaciente = async (req, res) => {
   try {
     const { id_perfis } = req.params;
 
-    // Buscar perfil (raw: true para facilitar manipulação, mas findByPk retorna instance por padrão)
-    let paciente = await Perfis.findByPk(id_perfis);
+    // Importar modelos necessários
+    const Genero = require("../models/Genero");
+    const EstadoCivil = require("../models/EstadoCivil");
+    const SubsistemaSaude = require("../models/SubsistemasSaude");
+
+    // Buscar perfil com as associações
+    let paciente = await Perfis.findByPk(id_perfis, {
+      include: [
+        {
+          model: Genero,
+          attributes: ['id_generos', 'designacao']
+        },
+        {
+          model: EstadoCivil,
+          attributes: ['id_estados_civis', 'designacao']
+        },
+        {
+          model: SubsistemaSaude,
+          attributes: ['id_subsistemas_saude', 'designacao']
+        }
+      ]
+    });
 
     if (!paciente) {
       return res.status(404).json({ message: "Paciente não encontrado." });
@@ -578,7 +598,28 @@ exports.obterMeuPerfil = async (req, res) => {
       return res.status(400).json({ message: "ID do perfil não encontrado no token." });
     }
 
-    let paciente = await Perfis.findByPk(id_perfis);
+    // Importar modelos necessários
+    const Genero = require("../models/Genero");
+    const EstadoCivil = require("../models/EstadoCivil");
+    const SubsistemaSaude = require("../models/SubsistemasSaude");
+
+    // Buscar perfil com as associações
+    let paciente = await Perfis.findByPk(id_perfis, {
+      include: [
+        {
+          model: Genero,
+          attributes: ['id_generos', 'designacao']
+        },
+        {
+          model: EstadoCivil,
+          attributes: ['id_estados_civis', 'designacao']
+        },
+        {
+          model: SubsistemaSaude,
+          attributes: ['id_subsistemas_saude', 'designacao']
+        }
+      ]
+    });
 
     if (!paciente) {
       return res.status(404).json({ message: "Perfil não encontrado." });
