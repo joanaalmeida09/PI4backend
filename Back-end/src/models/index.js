@@ -56,6 +56,9 @@ Perfil.belongsTo(Parentesco, { foreignKey: "id_parentesco" });
 
 // MÉDICOS & ESPECIALIDADES
 
+Utilizador.hasOne(Medico, { foreignKey: "id_utilizadores" });
+Medico.belongsTo(Utilizador, { foreignKey: "id_utilizadores" });
+
 Especialidade.hasMany(Medico, { foreignKey: "id_especialidades" });
 Medico.belongsTo(Especialidade, { foreignKey: "id_especialidades" });
 

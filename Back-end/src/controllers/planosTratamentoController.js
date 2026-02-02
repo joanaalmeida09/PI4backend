@@ -73,15 +73,23 @@ exports.listarPlanosPaciente = async (req, res) => {
     
     console.log('Buscando planos para id_perfis:', id_perfis);
 
+    const Utilizadores = require('../models/Utilizadores');
     const Medicos = require('../models/Medicos');
 
     const planos = await PlanosTratamento.findAll({
       where: { id_perfis },
       include: [
         {
-          model: Medicos,
-          attributes: ['nome_med', 'id_medicos'],
-          required: false
+          model: Utilizadores,
+          attributes: ['id_utilizadores'],
+          required: false,
+          include: [
+            {
+              model: Medicos,
+              attributes: ['nome_med', 'id_medicos'],
+              required: false
+            }
+          ]
         }
       ],
       order: [["data_criacao", "DESC"]],
