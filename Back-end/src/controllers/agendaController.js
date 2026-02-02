@@ -39,7 +39,13 @@ exports.agendaMensal = async (req, res) => {
 
     // Consultas do mês
     const consultas = await Consultas.findAll({
-      where: whereConsultas
+      where: whereConsultas,
+      include: [
+        {
+          model: Medicos,
+          attributes: ['id_medicos', 'nome_med']
+        }
+      ]
     });
 
     // Dias bloqueados
@@ -64,7 +70,7 @@ exports.agendaMensal = async (req, res) => {
       total_consultas: mapaDias[dia].length,
       ocupacao: calcularOcupacao(mapaDias[dia].length),
       bloqueado: diasBloqueados.some(d => d.data === dia),
-      consultas: mapaDias[dia]   // ✅ ISTO É O QUE FALTAVA
+      consultas: mapaDias[dia]
     }));
 
     res.json(resposta);
