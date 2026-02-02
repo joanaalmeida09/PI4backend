@@ -75,15 +75,8 @@ exports.listarPlanosPaciente = async (req, res) => {
 
     const planos = await PlanosTratamento.findAll({
       where: { id_perfis },
-      include: [
-        {
-          model: Utilizador,
-          attributes: ['nome'],
-          required: false
-        }
-      ],
       order: [["data_criacao", "DESC"]],
-      raw: false // Garantir que retorna instâncias Sequelize
+      raw: false
     });
     
     console.log('Planos encontrados:', planos.length);
