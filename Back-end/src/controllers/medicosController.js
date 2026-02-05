@@ -96,6 +96,7 @@ exports.criarMedico = async (req, res) => {
 
 exports.listarMedicos = async (req, res) => {
   try {
+    const idsPermitidos = [2, 3, 4];
     const medicos = await Medicos.findAll({
       attributes: [
         'id_medicos',
@@ -104,7 +105,8 @@ exports.listarMedicos = async (req, res) => {
       order: [['nome_med', 'ASC']]
     });
 
-    return res.json(medicos);
+    const medicosVisiveis = medicos.filter(med => idsPermitidos.includes(med.id_medicos));
+    return res.json(medicosVisiveis);
 
   } catch (error) {
     console.error(error);
