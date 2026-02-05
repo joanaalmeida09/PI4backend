@@ -43,7 +43,7 @@ exports.agendaMensal = async (req, res) => {
       include: [
         {
           model: Medicos,
-          attributes: ['id_medicos', 'nome_med']
+          attributes: ['id_medicos', 'nome_med', 'alcunha']
         }
       ]
     });
@@ -75,7 +75,8 @@ exports.agendaMensal = async (req, res) => {
           idsVistos.add(consulta.Medico.id_medicos);
           medicosUnicos.push({
             id_medicos: consulta.Medico.id_medicos,
-            nome_med: consulta.Medico.nome_med
+            nome_med: consulta.Medico.nome_med,
+            alcunha: consulta.Medico.alcunha
           });
         }
       });
@@ -119,7 +120,7 @@ exports.agendaSemanal = async (req, res) => {
       include: [
         {
           model: Medicos,
-          attributes: ['nome_med']
+          attributes: ['nome_med', 'alcunha']
         },
         {
           model: Perfis,
@@ -161,7 +162,7 @@ exports.consultasPorDia = async (req, res) => {
       include: [
         {
           model: Medicos,
-          attributes: ['id_medicos','nome_med']
+          attributes: ['id_medicos','nome_med', 'alcunha']
         },
         {
           model: Perfis,
