@@ -150,7 +150,8 @@ exports.consultasPorDia = async (req, res) => {
     const { data, id_medicos } = req.query;
 
     const where = {
-      data_consulta: data
+      data_consulta: data,
+      estado: "confirmada"
     };
 
     if (id_medicos) {
