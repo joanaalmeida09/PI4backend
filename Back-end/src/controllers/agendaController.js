@@ -157,7 +157,7 @@ exports.consultasPorDia = async (req, res) => {
       where.id_medicos = id_medicos;
     }
 
-    const consultas = await Consultas.findAll({
+    let consultas = await Consultas.findAll({
       where: where,
       include: [
         {
@@ -174,6 +174,19 @@ exports.consultasPorDia = async (req, res) => {
         }
       ],
       order: [["horario_inicio", "ASC"]]
+    });
+
+    // Formatar hora para HH:mm
+    consultas = consultas.map(c => {
+      if (c.horario_inicio) {
+        const [hh, mm] = c.horario_inicio.split(":");
+        c.horario_inicio = `${hh}:${mm}`;
+      }
+      if (c.horario_fim) {
+        const [hh, mm] = c.horario_fim.split(":");
+        c.horario_fim = `${hh}:${mm}`;
+      }
+      return c;
     });
 
     res.json(consultas);
