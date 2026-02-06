@@ -63,12 +63,8 @@ exports.bloquearDia = async (req, res) => {
 exports.listarDiasBloqueadosPublico = async (req, res) => {
   try {
     // Sem autenticação - acessível para pacientes verem quando a clínica está fechada
+    // Removido o include para evitar erro se associação não estiver definida
     const dias = await DiasBloqueados.findAll({
-      include: [{
-        model: Medicos,
-        as: 'Medico', // Assumindo que há associação no modelo
-        attributes: ['nome_med'] // Incluir nome do médico se necessário
-      }],
       order: [["data", "ASC"]]
     });
 
