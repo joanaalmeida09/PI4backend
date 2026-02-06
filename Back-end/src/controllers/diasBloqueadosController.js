@@ -57,8 +57,32 @@ exports.bloquearDia = async (req, res) => {
 };
 
 /* ===============================
-   LISTAR DIAS BLOQUEADOS
+   LISTAR DIAS BLOQUEADOS (PÚBLICO - PARA PACIENTES)
    GET /dias-bloqueados
+================================ */
+exports.listarDiasBloqueadosPublico = async (req, res) => {
+  try {
+    // Sem autenticação - acessível para pacientes verem quando a clínica está fechada
+    const dias = await DiasBloqueados.findAll({
+      include: [{
+        model: Medicos,
+        as: 'Medico', // Assumindo que há associação no modelo
+        attributes: ['nome_med'] // Incluir nome do médico se necessário
+      }],
+      order: [["data", "ASC"]]
+    });
+
+    res.json({ dias });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro ao listar dias bloqueados." });
+  }
+};
+
+/* ===============================
+   LISTAR DIAS BLOQUEADOS (PARA MÉDICO AUTENTICADO)
+   GET /dias-bloqueados/medico
 ================================ */
 exports.listarDiasBloqueadosMedico = async (req, res) => {
   try {
