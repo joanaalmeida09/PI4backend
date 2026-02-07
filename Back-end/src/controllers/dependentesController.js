@@ -3,6 +3,7 @@ const Parentesco = require('../models/Parentesco');
 const Utilizadores = require('../models/Utilizadores');
 const { sendMail } = require('./controllerEmail');
 const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 
 /**
  * LISTAR TIPOS DE PARENTESCO
@@ -95,10 +96,12 @@ exports.criarDependente = async (req, res) => {
       emailLogin = `${nomeLimpo}.${randomId}@clinimolelos.pt`;
     }
 
-    // 2️⃣ Criar utilizador para o dependente
+    // 2️⃣ Criar utilizador para o dependente (hash da password)
+    const hashedPassword = await bcrypt.hash(password, 10);
+
     const novoUtilizador = await Utilizadores.create({
       email: emailLogin,
-      palavra_passe: password,
+      palavra_passe: hashedPassword,
       id_tipo_utilizadores: 1  // Dependente é paciente (tipo 1)
     });
 
@@ -122,7 +125,11 @@ exports.criarDependente = async (req, res) => {
       ativo: true
     });
 
-    // 4️⃣ Enviar email com credenciais
+    // 4️⃣ Criar perfil do dependente (já devolvido em `dependente`) e ligar ao utilizador
+    // Atualiza `utilizadores.id_perfis` para apontar para o perfil criado (igual ao fluxo de registo)
+    await novoUtilizador.update({ id_perfis: dependente.id_perfis });
+
+    // 5️⃣ Enviar email com credenciais
     try {
       // Enviar sempre para o email de contacto (do responsável ou o fornecido)
       const emailDestino = email_responsavel || responsavel.email;
