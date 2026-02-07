@@ -59,9 +59,12 @@ exports.criarDependente = async (req, res) => {
       nome,
       data_nasc,
       contacto_tel,
-      id_estados_civis,
+      // aceitar ambos os nomes para compatibilidade
+      id_estados_civis: body_id_estados_civis,
+      id_estado_civil: body_id_estado_civil,
       n_utente,
-      id_generos,
+      id_generos: body_id_generos,
+      id_genero: body_id_genero,
       profissao,
       nif,
       morada,
@@ -71,6 +74,10 @@ exports.criarDependente = async (req, res) => {
       alcunhas,
       email_responsavel
     } = req.body;
+
+    // Normalizar valores (preferir os campos novos se existirem)
+    const id_estados_civis_val = body_id_estados_civis ?? body_id_estado_civil ?? null;
+    const id_generos_val = body_id_generos ?? body_id_genero ?? null;
 
     // Verificar se o paciente responsável existe
     const responsavel = await Perfis.findByPk(id_perfis);
@@ -108,9 +115,9 @@ exports.criarDependente = async (req, res) => {
       nome,
       data_nasc,
       contacto_tel,
-      id_estados_civis,
+      id_estados_civis: id_estados_civis_val,
       n_utente,
-      id_generos,
+      id_generos: id_generos_val,
       profissao,
       nif,
       morada,
@@ -149,9 +156,19 @@ exports.criarDependente = async (req, res) => {
       // Não falha a criação se o email não for enviado
     }
 
+    // Rebuscar dependente com associações para devolver ao frontend
+    const DependenteFull = await Perfis.findByPk(dependente.id_perfis, {
+      include: [
+        { model: Parentesco, attributes: ['designacao'] },
+        { model: require('../models/Genero'), attributes: ['id_generos', 'designacao'] },
+        { model: require('../models/EstadoCivil'), attributes: ['id_estados_civis', 'designacao'] },
+        { model: require('../models/SubsistemasSaude'), attributes: ['id_subsistemas_saude', 'designacao'] }
+      ]
+    });
+
     res.status(201).json({
       message: 'Dependente criado com sucesso. Email enviado com credenciais.',
-      dependente
+      dependente: DependenteFull
     });
 
   } catch (error) {
@@ -200,9 +217,11 @@ exports.atualizarDependente = async (req, res) => {
       nome,
       data_nasc,
       contacto_tel,
-      id_estados_civis,
+      id_estados_civis: body_id_estados_civis,
+      id_estado_civil: body_id_estado_civil,
       n_utente,
-      id_generos,
+      id_generos: body_id_generos,
+      id_genero: body_id_genero,
       profissao,
       nif,
       morada,
@@ -211,6 +230,9 @@ exports.atualizarDependente = async (req, res) => {
       id_parentesco,
       alcunhas
     } = req.body;
+
+    const id_estados_civis_val = body_id_estados_civis ?? body_id_estado_civil ?? null;
+    const id_generos_val = body_id_generos ?? body_id_genero ?? null;
 
     const dependente = await Perfis.findByPk(id_perfis);
     if (!dependente) {
@@ -221,9 +243,9 @@ exports.atualizarDependente = async (req, res) => {
       nome,
       data_nasc,
       contacto_tel,
-      id_estados_civis,
+      id_estados_civis: id_estados_civis_val,
       n_utente,
-      id_generos,
+      id_generos: id_generos_val,
       profissao,
       nif,
       morada,
