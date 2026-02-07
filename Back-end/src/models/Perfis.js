@@ -24,6 +24,8 @@ const Perfis = sequelize.define('Perfis', {
     cod_postal: DataTypes.STRING(20),
     nif: DataTypes.STRING(20),
     responsavel: DataTypes.STRING(100),
+    id_generos: DataTypes.INTEGER,
+    id_estados_civis: DataTypes.INTEGER,
     notas: DataTypes.STRING(200),
     id_subsistemas_saude: DataTypes.INTEGER,
     id_parentesco: DataTypes.INTEGER,
