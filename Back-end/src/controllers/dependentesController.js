@@ -36,11 +36,27 @@ exports.listarDependentes = async (req, res) => {
         {
           model: Parentesco,
           attributes: ['designacao']
-        }
-      ]
+        },
+        { model: require('../models/Genero'), attributes: ['id_generos', 'designacao'] },
+        { model: require('../models/EstadoCivil'), attributes: ['id_estados_civis', 'designacao'] },
+        { model: require('../models/SubsistemasSaude'), attributes: ['id_subsistemas_saude', 'designacao'] }
+      ],
+      order: [['nome', 'ASC']]
     });
 
-    res.json({ dependentes });
+    // Normalize returned keys so frontend (old/new) can read them
+    const normalized = dependentes.map(d => {
+      const dv = d.toJSON();
+      return {
+        ...dv,
+        id_generos: dv.id_generos ?? dv.id_genero ?? null,
+        id_genero: dv.id_generos ?? dv.id_genero ?? null,
+        id_estados_civis: dv.id_estados_civis ?? dv.id_estado_civil ?? null,
+        id_estado_civil: dv.id_estados_civis ?? dv.id_estado_civil ?? null
+      };
+    });
+
+    res.json({ dependentes: normalized });
 
   } catch (error) {
     console.error(error);
